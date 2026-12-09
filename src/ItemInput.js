@@ -12,7 +12,7 @@ import LoadingScreen from "./Loading";
 
 const config = require("./Apiconfig");
 
-function ItemInput({}) {
+function ItemInput({ }) {
   const [Item_code, setItem_code] = useState("");
   const inputRef = useRef(null);
   const [Item_variant, setItem_variant] = useState("");
@@ -91,6 +91,7 @@ function ItemInput({}) {
   const shortname = useRef(null);
   const MrpPrice = useRef(null);
   const discount = useRef(null);
+  const ItemGroupCode = useRef(null);
   const [hasValueChanged, setHasValueChanged] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -100,6 +101,10 @@ function ItemInput({}) {
   const created_by = sessionStorage.getItem("selectedUserCode");
   const modified_by = sessionStorage.getItem("selectedUserCode");
   const [isUpdated, setIsUpdated] = useState(false);
+
+  const [itemGroupCode, setItemGroupCode] = useState("");
+  const [selectedItemGroupCode, setSelectedItemGroupCode] = useState("");
+  const [itemGroupCodeDrop, setItemGroupCodeDrop] = useState([]);
 
   const location = useLocation();
   const { mode, selectedRow } = location.state || {};
@@ -140,6 +145,8 @@ function ItemInput({}) {
     setItem_purch_tax_type("");
     setItem_purch_othertax_type("");
     setItem_variant("");
+    setItemGroupCode('');
+    setSelectedItemGroupCode('');
   };
 
   const arrayBufferToBase64 = (buffer) => {
@@ -156,16 +163,16 @@ function ItemInput({}) {
       setBarcodeValue(selectedRow.Barcode_Data || "");
       setItem_code(selectedRow.Item_code || "");
       setItem_name(selectedRow.Item_name || "");
-      setItem_wigh(selectedRow.Item_wigh || "");
+      setItem_wigh(selectedRow.Item_wigh || 0);
       sethsn(selectedRow.hsn || "");
       setItem_stock_type(selectedRow.Item_stock_type || "");
       setItem_stock_code(selectedRow.Item_stock_code || "");
       setItem_std_sales_price(selectedRow.Item_std_sales_price || "");
       setItem_std_purch_price(selectedRow.Item_std_purch_price || "");
       setItem_Last_salesRate_IncludingTax(
-        selectedRow.Item_Last_salesRate_IncludingTax || "",
+        selectedRow.Item_Last_salesRate_IncludingTax || 0,
       );
-      setItem_Last_salesRate_ExTax(selectedRow.Item_Last_salesRate_ExTax || "");
+      setItem_Last_salesRate_ExTax(selectedRow.Item_Last_salesRate_ExTax || 0);
       setItem_short_name(selectedRow.Item_short_name || "");
       setMRPPrice(selectedRow.MRP_Price || 0);
       setDiscount(selectedRow.discount_Percentage || 0);
@@ -179,6 +186,7 @@ function ItemInput({}) {
       setItem_purch_tax_type(selectedRow.Item_purch_tax_type || "");
       setItem_purch_othertax_type(selectedRow.Item_other_purch_taxtype || "");
       setItem_variant(selectedRow.Item_variant || "");
+      setItemGroupCode(selectedRow.item_group_code || "");
       setSelectedUom({
         label: selectedRow.Item_BaseUOM,
         value: selectedRow.Item_BaseUOM,
@@ -211,7 +219,6 @@ function ItemInput({}) {
         label: selectedRow.Item_purch_tax_type,
         value: selectedRow.Item_purch_tax_type,
       });
-
       setselectedOtherpurtax({
         label: selectedRow.Item_other_purch_taxtype,
         value: selectedRow.Item_other_purch_taxtype,
@@ -219,6 +226,10 @@ function ItemInput({}) {
       setselectedvarient({
         label: selectedRow.Item_variant,
         value: selectedRow.Item_variant,
+      });
+      setSelectedItemGroupCode({
+        label: selectedRow.item_group_code,
+        value: selectedRow.item_group_code,
       });
 
       if (selectedRow.item_images && selectedRow.item_images.data) {
@@ -357,18 +368,49 @@ function ItemInput({}) {
   }, []);
 
   useEffect(() => {
-    const company_code = sessionStorage.getItem("selectedCompanyCode");
+    const company_code = sessionStorage.getItem('selectedCompanyCode');
+    const location_code = sessionStorage.getItem('selectedLocationCode'); 
 
-    fetch(`${config.apiBaseUrl}/variant`, {
-      method: "POST",
+    fetch(`${config.apiBaseUrl}/CategoryFetch`, {
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ company_code }),
+      body: JSON.stringify({ company_code, location_code })
     })
       .then((data) => data.json())
       .then((val) => setvariantdrop(val))
-      .catch((error) => console.error("Error fetching data:", error));
+      .catch((error) => console.error('Error fetching data:', error));
+  }, []);
+  
+  // useEffect(() => {
+  //   const company_code = sessionStorage.getItem("selectedCompanyCode");
+
+  //   fetch(`${config.apiBaseUrl}/variant`, {
+  //     method: "POST",
+  //     headers: {
+  //       "Content-Type": "application/json",
+  //     },
+  //     body: JSON.stringify({ company_code }),
+  //   })
+  //     .then((data) => data.json())
+  //     .then((val) => setvariantdrop(val))
+  //     .catch((error) => console.error("Error fetching data:", error));
+  // }, []);
+
+  useEffect(() => {
+    const company_code = sessionStorage.getItem('selectedCompanyCode');
+
+    fetch(`${config.apiBaseUrl}/ItemGroupCode`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ company_code })
+    })
+      .then((data) => data.json())
+      .then((val) => setItemGroupCodeDrop(val))
+      .catch((error) => console.error('Error fetching data:', error));
   }, []);
 
   useEffect(() => {
@@ -507,9 +549,13 @@ function ItemInput({}) {
     value: option.attributedetails_name,
     label: option.attributedetails_name,
   }));
-  const filteredOptionVariant = variantdrop.map((option) => ({
-    value: option.attributedetails_name,
-    label: option.attributedetails_name,
+  // const filteredOptionVariant = variantdrop.map((option) => ({
+  //   value: option.attributedetails_name,
+  //   label: option.attributedetails_name,
+  // }));
+    const filteredOptionVariant = variantdrop.map((option) => ({
+    value: option.Item_Category_Code,
+    label: `${option.Item_Category_Code} - ${option.Item_Category_Name}`,
   }));
 
   const filteredOptiontaxitemsales = saltaxdrop.map((option) => ({
@@ -519,9 +565,9 @@ function ItemInput({}) {
 
   const filteredOptionOthertaxitemsales = Array.isArray(Othersaltaxdrop)
     ? Othersaltaxdrop.map((option) => ({
-        value: option.Other_Sales_tax_type,
-        label: option.Other_Sales_tax_type, // Concatenate ApprovedBy and EmployeeId with ' - '
-      }))
+      value: option.Other_Sales_tax_type,
+      label: option.Other_Sales_tax_type, // Concatenate ApprovedBy and EmployeeId with ' - '
+    }))
     : [];
 
   const filteredOptiontaxitempur = purtaxdrop.map((option) => ({
@@ -532,6 +578,11 @@ function ItemInput({}) {
   const filteredOptionothertaxitempur = otherpurtaxdrop.map((option) => ({
     value: option.Other_purch_tax_type,
     label: option.Other_purch_tax_type,
+  }));
+
+  const filteredOptionItemGroupCode = itemGroupCodeDrop.map((option) => ({
+    value: option.attributedetails_name,
+    label: option.attributedetails_name,
   }));
 
   const handleChangeRegister = (selectedRegister) => {
@@ -564,12 +615,12 @@ function ItemInput({}) {
   };
 
   const handleChangesaltax = (selectedsaltax) => {
-    setselectedsaltax(selectedsaltax);
+    setselectedOthersaltax(selectedsaltax);
     setItem_sales_Othertax_type(selectedsaltax ? selectedsaltax.value : "");
   };
 
   const handleChangeOthersaltax = (selectedsaltax) => {
-    setselectedOthersaltax(selectedsaltax);
+    setselectedsaltax(selectedsaltax);
     setItem_sales_tax_type(selectedsaltax ? selectedsaltax.value : "");
   };
 
@@ -583,9 +634,14 @@ function ItemInput({}) {
     setItem_purch_othertax_type(selectedpurtax ? selectedpurtax.value : "");
   };
 
+  const handleChangeItemGroupCode = (selectedItemGroupCode) => {
+    setSelectedItemGroupCode(selectedItemGroupCode);
+    setItemGroupCode(selectedItemGroupCode ? selectedItemGroupCode.value : '');
+  };
+
   const handleInsert = async () => {
     if (
-      !Item_code ||
+      // !Item_code ||
       !Item_variant ||
       !Item_name ||
       !Item_BaseUOM ||
@@ -600,19 +656,19 @@ function ItemInput({}) {
       !Item_Register_Brand ||
       !Item_Our_Brand ||
       !MRPprice ||
-      !status
+      !status ||
+      !itemGroupCode
     ) {
-      setError(" ");
+      toast.warning("Error: Missing required fields.");
+      setError("true");
       return;
     }
     setLoading(true);
 
     try {
       const formData = new FormData();
-      formData.append(
-        "company_code",
-        sessionStorage.getItem("selectedCompanyCode"),
-      );
+      formData.append("company_code",sessionStorage.getItem("selectedCompanyCode"),);
+      formData.append("location_code", sessionStorage.getItem("selectedLocationCode"));
       formData.append("Item_code", Item_code);
       formData.append("Item_variant", Item_variant);
       formData.append("Item_name", Item_name);
@@ -640,6 +696,7 @@ function ItemInput({}) {
       formData.append("barcodeimg", barcode);
       formData.append("MRP_price", MRPprice);
       formData.append("discount_Percentage", Discount);
+      formData.append("item_group_code", itemGroupCode);
       formData.append("created_by", sessionStorage.getItem("selectedUserCode"));
 
       if (item_images) {
@@ -716,7 +773,7 @@ function ItemInput({}) {
 
   const handleUpdate = async () => {
     if (
-      !Item_code ||
+      // !Item_code ||
       !selectedvarient ||
       !Item_name ||
       !selectedUom ||
@@ -731,19 +788,19 @@ function ItemInput({}) {
       !selectedRegister ||
       !selectedBrand ||
       !MRPprice ||
-      !selectedStatus
+      !selectedStatus ||
+      !itemGroupCode
     ) {
-      setError(" ");
+      toast.warning("Error: Missing required fields.");
+      setError("true");
       return;
     }
     setLoading(true);
 
     try {
       const formData = new FormData();
-      formData.append(
-        "company_code",
-        sessionStorage.getItem("selectedCompanyCode"),
-      );
+      formData.append("company_code",sessionStorage.getItem("selectedCompanyCode"),);
+      formData.append("location_code", sessionStorage.getItem("selectedLocationCode"));
       formData.append("Item_code", Item_code);
       formData.append("Item_variant", selectedvarient.value);
       formData.append("Item_name", Item_name);
@@ -752,10 +809,7 @@ function ItemInput({}) {
       formData.append("Item_SecondaryUOM", selectedSuom.value);
       formData.append("Item_short_name", Item_short_name);
       formData.append("Item_Last_salesRate_ExTax", Item_Last_salesRate_ExTax);
-      formData.append(
-        "Item_Last_salesRate_IncludingTax",
-        Item_Last_salesRate_IncludingTax,
-      );
+      formData.append("Item_Last_salesRate_IncludingTax",Item_Last_salesRate_IncludingTax,);
       formData.append("Item_std_purch_price", Item_std_purch_price);
       formData.append("Item_std_sales_price", Item_std_sales_price);
       formData.append("Item_stock_code", Item_stock_code);
@@ -770,6 +824,7 @@ function ItemInput({}) {
       formData.append("Item_Register_Brand", selectedRegister.value);
       formData.append("Item_Our_Brand", selectedBrand.value);
       formData.append("status", selectedStatus.value);
+      formData.append("item_group_code", itemGroupCode);
       formData.append("created_by", sessionStorage.getItem("selectedUserCode"));
 
       if (item_images) {
@@ -877,7 +932,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_code ? 'text-danger' : ''}`}>
-                          Code <span className="text-danger">*</span>
+                          Code<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -903,7 +958,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_variant ? 'text-danger' : ''}`}>
-                          Variant <span className="text-danger">*</span>
+                          Variant<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -914,6 +969,7 @@ function ItemInput({}) {
                         onChange={handleChangeVariant}
                         options={filteredOptionVariant}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={18}
                         ref={variant}
@@ -929,7 +985,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_name ? 'text-danger' : ''}`}>
-                          Name <span className="text-danger">*</span>
+                          Name<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -942,7 +998,7 @@ function ItemInput({}) {
                       title="Please enter the name"
                       value={Item_name}
                       onChange={(e) => setItem_name(e.target.value)}
-                      maxLength={40}
+                      maxLength={255}
                       defaultValue={0}
                       ref={nam}
                       onKeyDown={(e) => handleKeyDown(e, weigh, nam)}
@@ -975,7 +1031,7 @@ function ItemInput({}) {
                   <div class="exp-form-floating">
                     <div>
                       <label for="state" className={`${error && !Item_BaseUOM ? 'text-danger' : ''}`}>
-                        Base UOM <span className="text-danger">*</span>
+                        Base UOM<span className="text-danger">*</span>
                       </label>
                     </div>
                     <div title="Select the Base UOM">
@@ -985,6 +1041,7 @@ function ItemInput({}) {
                         onChange={handleChangeUom}
                         options={filteredOptionuom}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={60}
                         ref={baseuom}
@@ -1001,7 +1058,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_SecondaryUOM ? 'text-danger' : ''}`}>
-                          Secondary UOM <span className="text-danger">*</span>
+                          Secondary UOM<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1012,6 +1069,7 @@ function ItemInput({}) {
                         onChange={handleChangeSuom}
                         options={filteredOptionSuom}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={60}
                         ref={seceondoryuom}
@@ -1101,7 +1159,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_std_purch_price ? 'text-danger' : ''}`}>
-                          Purchase Price <span className="text-danger">*</span>
+                          Purchase Price<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1128,7 +1186,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_std_sales_price ? 'text-danger' : ''}`}>
-                          Sales Price <span className="text-danger">*</span>
+                          Sales Price<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1152,7 +1210,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !MRPprice ? 'text-danger' : ''}`}>
-                          MRP Price <span className="text-danger">*</span>
+                          MRP Price<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1204,7 +1262,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_purch_tax_type ? 'text-danger' : ''}`}>
-                          Local Purchase Tax Type <span className="text-danger">*</span>
+                          Local Purchase Tax Type<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1216,6 +1274,7 @@ function ItemInput({}) {
                         onChange={handleChangepurtax}
                         options={filteredOptiontaxitempur}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={18}
                         ref={Lpurchasetaxtype}
@@ -1232,7 +1291,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_purch_othertax_type ? 'text-danger' : ''}`}>
-                          Other Purchase Tax Type <span className="text-danger">*</span>
+                          Other Purchase Tax Type<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1243,6 +1302,7 @@ function ItemInput({}) {
                         onChange={handleChangeotherpurtax}
                         options={filteredOptionothertaxitempur}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={18}
                         ref={Opurchasetaxtype}
@@ -1259,17 +1319,18 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_sales_tax_type ? 'text-danger' : ''}`}>
-                          Local Sales Tax Type <span className="text-danger">*</span>
+                          Local Sales Tax Type<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
                     <div title="Select the Local Sales Tax Type ">
                       <Select
                         id="SUOM"
-                        value={selectedOthersaltax}
+                        value={selectedsaltax}
                         onChange={handleChangeOthersaltax}
                         options={filteredOptiontaxitemsales}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={18}
                         ref={Lsalestaxtype}
@@ -1285,17 +1346,18 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_sales_Othertax_type ? 'text-danger' : ''}`}>
-                          Other Sales Tax Type <span className="text-danger">*</span>
+                          Other Sales Tax Type<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
                     <div title="Select the Other Sales Tax Type ">
                       <Select
                         id="SUOM"
-                        value={selectedsaltax}
+                        value={selectedOthersaltax}
                         onChange={handleChangesaltax}
                         options={filteredOptionOthertaxitemsales}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={18}
                         ref={Osalestaxtype}
@@ -1360,7 +1422,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !hsn ? 'text-danger' : ''}`}>
-                          HSN Code <span className="text-danger">*</span>
+                          HSN Code<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1373,7 +1435,7 @@ function ItemInput({}) {
                       title="Please enter the HSN code"
                       value={hsn}
                       onChange={(e) => sethsn(e.target.value)}
-                      maxLength={6}
+                      maxLength={18}
                       ref={HSNcode}
                       onKeyDown={(e) => handleKeyDown(e, regbrand, HSNcode)}
                     />{" "}
@@ -1385,7 +1447,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_Register_Brand ? 'text-danger' : ''}`}>
-                          Register Brand <span className="text-danger">*</span>
+                          Register Brand<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1396,6 +1458,7 @@ function ItemInput({}) {
                         onChange={handleChangeRegister}
                         options={filteredOptionRegister}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={30}
                         ref={regbrand}
@@ -1410,7 +1473,7 @@ function ItemInput({}) {
                     <div class="d-flex justify-content-start">
                       <div>
                         <label for="state" className={`${error && !Item_Our_Brand ? 'text-danger' : ''}`}>
-                          Our Brand <span className="text-danger">*</span>
+                          Our Brand<span className="text-danger">*</span>
                         </label>
                       </div>
                     </div>
@@ -1421,6 +1484,7 @@ function ItemInput({}) {
                         onChange={handleChangeBrand}
                         options={filteredOptionBrand}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={30}
                         ref={ourbrand}
@@ -1429,25 +1493,49 @@ function ItemInput({}) {
                     </div>
                   </div>
                 </div>
+
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
                     <div>
                       <label for="state" className={`${error && !status ? 'text-danger' : ''}`}>
-                        Status <span className="text-danger">*</span>
-
+                        Status<span className="text-danger">*</span>
                       </label>
                     </div>
-                    <div title="Select the Our Brand ">
+                    <div title="Select the Status ">
                       <Select
                         id="ahsts"
                         value={selectedStatus}
                         onChange={handleChangeStatus}
                         options={filteredOptionStatus}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={250}
                         ref={Status}
-                        onKeyDown={(e) => handleKeyDown(e, img, Status)}
+                        onKeyDown={(e) => handleKeyDown(e, ItemGroupCode, Status)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-3 form-group mb-2">
+                  <div class="exp-form-floating">
+                    <div>
+                      <label for="state" className={`${error && !itemGroupCode ? 'text-danger' : ''}`}>
+                        Item Group Code<span className="text-danger">*</span>
+                      </label>
+                    </div>
+                    <div title="Select the Status ">
+                      <Select
+                        id="ahsts"
+                        value={selectedItemGroupCode}
+                        onChange={handleChangeItemGroupCode}
+                        options={filteredOptionItemGroupCode}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        maxLength={250}
+                        ref={ItemGroupCode}
+                        onKeyDown={(e) => handleKeyDown(e, img, ItemGroupCode)}
                       />
                     </div>
                   </div>
@@ -1528,50 +1616,6 @@ function ItemInput({}) {
                     </div>
                   </div>
                 </div>
-
-                {/* <div className="col-md-3 form-group  mb-2">
-            {mode === "create" ? (
-                <div class="exp-form-floating">
-                  <div class="d-flex justify-content-start">
-                    <div>
-                      <label for="state" class="exp-form-labels">
-                        Created By
-                      </label>
-                    </div>
-                  </div>
-                  <input
-                    id="emailid"
-                    class="exp-input-field form-control"
-                    type="text"
-                    placeholder=""
-                    required
-                    title="Please enter the email ID"
-                    value={created_by}
-                  />
-                </div>
-                ) : (
-            <div class="exp-form-floating">
-                  <div class="d-flex justify-content-start">
-                    <div>
-                      <label for="state" class="exp-form-labels">
-                        Modified By
-                      </label>
-                    </div>
-                  </div>
-                  <input
-                    id="emailid"
-                    class="exp-input-field form-control"
-                    type="text"
-                    placeholder=""
-                    required
-                    title="Please enter the email ID"
-                    value={modified_by}
-                  />
-                </div>
-                )}
-
-          </div> */}
-
                 <div class="col-md-3 form-group">
                   <div class="d-flex justify-content-start ">
                     {mode === "create" ? (

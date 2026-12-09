@@ -18,7 +18,7 @@ module.exports = {
   //   encrypt: false,
   // },   
   user: "saraswathi",
-  password: "@%dSCt15",
+  password: "Dev@26012024",
   server: "95.216.47.253",
   database: "Latest_ERP_Gold_PRO",
   port: 1433,
