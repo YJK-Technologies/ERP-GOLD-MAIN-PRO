@@ -11,7 +11,7 @@ import LoadingScreen from "./Loading";
 import { useLocation } from "react-router-dom";
 const config = require("./Apiconfig");
 
-function NumberSeriesInput({}) {
+function NumberSeriesInput({ }) {
   const [Screen_Type, setScreen_Type] = useState("");
   const [screentypedrop, setscreentypedrop] = useState([]);
   const [Start_Year, setStart_Year] = useState("");
@@ -21,7 +21,6 @@ function NumberSeriesInput({}) {
   const [End_No, setEnd_No] = useState(10000);
   const [comtext, secomtext] = useState("");
   const [selectedscreentype, setselectedscreentype] = useState("");
-  const [selectedRows, setSelectedRows] = useState([]);
   const [statusdrop, setStatusdrop] = useState([]);
   const [booleandrop, setBooleandrop] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -48,6 +47,11 @@ function NumberSeriesInput({}) {
   const [billFormat, setBillFormat] = useState("");
   const bill = useRef(null);
 
+  const [codeGenerateDrop, setCodeGenerateDrop] = useState([]);
+  const [selectedCodeGenerate, setSelectedCodeGenerate] = useState("");
+  const [codeGenerate, setCodeGenerate] = useState("");
+  const CodeGenerate = useRef(null);
+
   const modified_by = sessionStorage.getItem("selectedUserCode");
 
   const location = useLocation();
@@ -68,6 +72,8 @@ function NumberSeriesInput({}) {
     setselectedscreentype("");
     setSelectedBillFormat("");
     setBillFormat("");
+    setSelectedCodeGenerate("");
+    setCodeGenerate("");
   };
 
   useEffect(() => {
@@ -98,6 +104,11 @@ function NumberSeriesInput({}) {
         value: selectedRow.bill_format,
       });
       setBillFormat(selectedRow.bill_format || "");
+      setSelectedCodeGenerate({
+        label: selectedRow.code_generation,
+        value: selectedRow.code_generation,
+      });
+      setCodeGenerate(selectedRow.code_generation || "");
     } else if (mode === "create") {
       clearInputFields();
     }
@@ -139,6 +150,7 @@ function NumberSeriesInput({}) {
           Status: status,
           modified_by,
           bill_format: billFormat,
+          code_generation: codeGenerate
         }),
       });
       if (response.ok) {
@@ -221,6 +233,21 @@ function NumberSeriesInput({}) {
       .catch((error) => console.error("Error fetching data:", error));
   }, []);
 
+  useEffect(() => {
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
+
+    fetch(`${config.apiBaseUrl}/getCodeGenerate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ company_code }),
+    })
+      .then((data) => data.json())
+      .then((val) => setCodeGenerateDrop(val))
+      .catch((error) => console.error("Error fetching data:", error));
+  }, []);
+
   const filteredOptionscreentype = screentypedrop.map((option) => ({
     value: option.attributedetails_name,
     label: option.attributedetails_name,
@@ -241,28 +268,33 @@ function NumberSeriesInput({}) {
     label: option.attributedetails_name,
   }));
 
+  const filteredOptionCodeGenerate = codeGenerateDrop.map((option) => ({
+    value: option.attributedetails_name,
+    label: option.attributedetails_name,
+  }));
+
   useEffect(() => {
+    if (mode !== "create") return;
+
     const today = new Date();
     const currentYear = today.getFullYear();
-    const currentMonth = today.getMonth(); // 0-based month, so 0 is January, 1 is February, etc.
+    const currentMonth = today.getMonth(); // 0 = January, 3 = April
 
-    let financialYearStartDate, financialYearEndDate;
+    let financialYearStartDate;
+    let financialYearEndDate;
 
     if (currentMonth < 3) {
-      // If current month is less than April (March)
-      // Set the previous year's start date and the current year's end date
+      // April to March financial year
       financialYearStartDate = `${currentYear - 1}-04-01`;
       financialYearEndDate = `${currentYear}-03-31`;
     } else {
-      // Set the current year's start date and the next year's end date
       financialYearStartDate = `${currentYear}-04-01`;
       financialYearEndDate = `${currentYear + 1}-03-31`;
     }
 
-    // Set the calculated dates to the state
     setStart_Year(financialYearStartDate);
     setEnd_Year(financialYearEndDate);
-  }, []);
+  }, [mode]);
 
   const handleChangescreentype = (selectedscreentype) => {
     setselectedscreentype(selectedscreentype);
@@ -282,6 +314,11 @@ function NumberSeriesInput({}) {
   const handleChangeBillFormat = (selectedBillFormat) => {
     setSelectedBillFormat(selectedBillFormat);
     setBillFormat(selectedBillFormat ? selectedBillFormat.value : "");
+  };
+
+  const handleChangeCodeGenerate = (selectedCodeGenerate) => {
+    setSelectedCodeGenerate(selectedCodeGenerate);
+    setCodeGenerate(selectedCodeGenerate ? selectedCodeGenerate.value : "");
   };
 
   const handleInsert = async () => {
@@ -320,6 +357,7 @@ function NumberSeriesInput({}) {
           number_prefix,
           Status: status,
           bill_format: billFormat,
+          code_generation: codeGenerate,
           created_by: sessionStorage.getItem("selectedUserCode"),
         }),
       });
@@ -438,6 +476,7 @@ function NumberSeriesInput({}) {
                         onChange={handleChangescreentype}
                         options={filteredOptionscreentype}
                         className="exp-input-field "
+                        classNamePrefix="react-select"
                         placeholder=""
                         required
                         title="Please select a screen type"
@@ -629,6 +668,7 @@ function NumberSeriesInput({}) {
                         onChange={handleChangeStatus}
                         options={filteredOptionStatus}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         ref={Status}
                         required
@@ -656,6 +696,7 @@ function NumberSeriesInput({}) {
                         onChange={handleChangeBoolean}
                         options={filteredOptionBoolean}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         required
                         title="Please select a Number Prefix status"
@@ -685,10 +726,38 @@ function NumberSeriesInput({}) {
                         onChange={handleChangeBillFormat}
                         options={filteredOptionBillFormat}
                         className="exp-input-field"
+                        classNamePrefix="react-select"
                         placeholder=""
                         required
                         title="Please select a Bill Format"
                         ref={bill}
+                        onKeyDown={(e) => handleKeyDown(e, CodeGenerate, bill)}
+                      />
+                      {/* {error && !billFormat && (<div className="text-danger">Bill Format should not be blank</div>)} */}
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-3 form-group">
+                  <div class="exp-form-floating">
+                    <div class="d-flex justify-content-start">
+                      <div>
+                        <label for="state">
+                          Code Generate
+                        </label>
+                      </div>
+                    </div>
+                    <div title="Select the Bill Format">
+                      <Select
+                        id="numpref"
+                        value={selectedCodeGenerate}
+                        onChange={handleChangeCodeGenerate}
+                        options={filteredOptionCodeGenerate}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        required
+                        title="Please select a Bill Format"
+                        ref={CodeGenerate}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             if (mode === "create") {

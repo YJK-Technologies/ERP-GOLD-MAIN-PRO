@@ -34,7 +34,6 @@ function AttriDetGrid() {
 
   const location = useLocation();
 
-
   //code added by Harish purpose of set user permisssion
   const permissions = JSON.parse(sessionStorage.getItem('permissions')) || {};
   const attributePermission = permissions
@@ -127,6 +126,15 @@ function AttriDetGrid() {
       }
     },
     {
+      headerName: "Name",
+      field: "attributeheader_name",
+      editable: true,
+      cellStyle: { textAlign: "center" },
+      cellEditorParams: {
+        maxLength: 250,
+      },
+    },
+    {
       headerName: "Sub Code",
       field: "attributedetails_code",
       cellStyle: { textAlign: "center" },
@@ -156,7 +164,7 @@ function AttriDetGrid() {
       headerName: "Order No",
       field: "order_no",
       editable: true,
-      cellStyle: { textAlign: 'center' },
+      cellStyle: { textAlign: 'right' },
       cellEditorParams: {
         maxLength: 250,
       },
@@ -674,6 +682,8 @@ function AttriDetGrid() {
               onSelectionChanged={onSelectionChanged}
               onCellValueChanged={onCellValueChanged}
               onRowSelected={onRowSelected}
+              headerHeight={28}
+              rowHeight={25}
             />
           </div>
         </div>
