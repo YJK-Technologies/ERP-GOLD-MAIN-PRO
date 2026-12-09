@@ -977,6 +977,16 @@ router.post("/FinancialPeriodUpdate", dataController.Financial_PeriodUpdate)
 router.post("/Financial_PeriodLoopUpdate", dataController.Financial_PeriodLoopUpdate)
 router.post("/Financial_PeriodLoopDelete", dataController.Financial_PeriodLoopDelete)
 router.post("/FinancialPeriodSearchData", dataController.FinancialPeriodSearchData)
+router.post("/Item_Category_MasterInsert", upload.single('Item_Category_Image'),dataController.Item_Category_MasterInsert)
+router.post("/Item_Category_MasterUpdate",upload.single('Item_Category_Image'),dataController.Item_Category_MasterUpdate)
+router.post("/Item_Category_MasterDelete", dataController.Item_Category_MasterDelete);
+router.post("/Categorysearch", dataController.Categorysearch);
+router.post("/CategoryFetch", dataController.CategoryFetch);
+router.post("/Item_Category_MasterUpdateRow", dataController.Item_Category_MasterUpdateRow);
+router.post("/getCategoryData", dataController.getCategoryData);
+router.post("/CustomerGroupCode", dataController.getCustomerGroupCode);
+router.post("/ItemGroupCode", dataController.getItemGroupCode);
+router.post("/getCodeGenerate", dataController.getCodeGenerate);
 
 module.exports = router;
      
