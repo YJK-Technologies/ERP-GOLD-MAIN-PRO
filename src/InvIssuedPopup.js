@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import * as React from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
@@ -10,6 +10,7 @@ import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { format } from 'date-fns';
 import { toast } from 'react-toastify';
 import LoadingScreen from './Loading';
+import Select from 'react-select';
 
 const config = require('./Apiconfig');
 
@@ -108,8 +109,38 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
   const [rowData, setRowData] = useState([]);
   const [IssuanceID, setIssuanceID] = useState("");
   const [DateIssued, setDateIssued] = useState("");
-  const [Issued_Type, setIssued_Type] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [selectedIssued, setSelectedIssued] = useState(null);
+  const [issuedType, setIssuedType] = useState('');
+  const [issuedDrop, setIssuedDrop] = useState([]);
+
+  const handleChangeIssued = (selected) => {
+    setSelectedIssued(selected);
+    setIssuedType(selected ? selected.value : '');
+  };
+
+  const filteredOptionIssued = issuedDrop.map((option) => ({
+    value: option.attributedetails_name,
+    label: option.attributedetails_name,
+  }));
+
+  useEffect(() => {
+    const companyCode = sessionStorage.getItem('selectedCompanyCode');
+    fetch(`${config.apiBaseUrl}/getInventoryTransaction`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        company_code: companyCode,
+      }),
+    })
+      .then((response) => response.json())
+      .then((data) => setIssuedDrop(data))
+      .catch((error) => console.error("Error fetching purchase types:", error));
+  }, []);
+
 
   const handleSearch = async () => {
     setLoading(true);
@@ -119,7 +150,11 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ company_code: sessionStorage.getItem('selectedCompanyCode'), IssuanceID, DateIssued, Issued_Type })
+        body: JSON.stringify({
+          company_code: sessionStorage.getItem('selectedCompanyCode'),
+          location_code: sessionStorage.getItem("selectedLocationCode"),
+          IssuanceID, DateIssued, Issued_Type: issuedType
+        })
       });
       if (response.ok) {
         const searchData = await response.json();
@@ -150,7 +185,8 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
   const clearInputs = () => {
     setIssuanceID("");
     setDateIssued("");
-    setIssued_Type("");
+    setIssuedType("");
+    setSelectedIssued(null);
   };
 
   const [selectedRows, setSelectedRows] = useState([]);
@@ -176,6 +212,7 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
       ActionTaken: row.ActionTaken,
       Notes: row.Notes,
       Serial_No: row.Serial_No,
+      Reference_no: row.Reference_no,
     }));
 
     InvIssuedData(selectedData);
@@ -183,6 +220,36 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
     clearInputs([]);
     setRowData([]);
   }
+
+  const handleRowDoubleClick = (params) => {
+    const row = params.data;
+
+    if (!row) return;
+
+    const selectedData = [{
+      IssuanceID: row.IssuanceID,
+      DateIssued: row.DateIssued,
+      Issued_Type: row.Issued_Type,
+      Warehouse: row.Warehouse,
+      Department: row.Department,
+      ItemSNo: row.ItemSNo,
+      ItemCode: row.ItemCode,
+      ItemName: row.ItemName,
+      QuantityIssued: row.QuantityIssued,
+      ReasonForIssuance: row.ReasonForIssuance,
+      IssuedBy: row.IssuedBy,
+      ApprovalStatus: row.ApprovalStatus,
+      ActionTaken: row.ActionTaken,
+      Notes: row.Notes,
+      Serial_No: row.Serial_No,
+      Reference_no: row.Reference_no,
+    }];
+
+    InvIssuedData(selectedData);
+    handleClose();
+    clearInputs([]);
+    setRowData([]);
+  };
 
   return (
     <div>
@@ -237,7 +304,8 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
                               autoComplete='off'
                             />
                           </div>
-                          <div className="col-sm mb-2">
+
+                          {/* <div className="col-sm mb-2">
                             <input
                               type='text'
                               id='Issued_Type'
@@ -249,12 +317,32 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
                               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                               autoComplete='off'
                             />
+                          </div> */}
+
+                          <div className="col-sm mb-2">
+
+                            <div class="exp-form-floating">
+                              <div title="select the transaction type">
+                                <Select
+                                  id="issuedType"
+                                  className="exp-input-field"
+                                  classNamePrefix="react-select"
+                                  placeholder="Transaction Type"
+                                  required
+                                  value={selectedIssued}
+                                  onChange={handleChangeIssued}
+                                  options={filteredOptionIssued}
+                                  data-tip="Please select a transaction type"
+                                />
+                              </div>
+                            </div>
                           </div>
+
                           <div className="mb-2 mt-2 d-flex justify-content-end">
                             <icon className="icon popups-btn" onClick={handleSearch} title="Search">
                               <FontAwesomeIcon icon={faMagnifyingGlass} />
                             </icon>
-                            <icon className="icon popups-btn"  onClick={handleReload} title="Reload">
+                            <icon className="icon popups-btn" onClick={handleReload} title="Reload">
                               <i class="fa-solid fa-arrow-rotate-right"></i>
                             </icon>
                             <icon className="icon popups-btn" onClick={handleConfirm} title="Confirm">
@@ -270,6 +358,9 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
                             rowSelection="single"
                             pagination='true'
                             onSelectionChanged={handleRowSelected}
+                            onRowDoubleClicked={handleRowDoubleClick}
+                            headerHeight={28}
+                            rowHeight={25}
                           />
                         </div>
                       </div>
@@ -327,16 +418,22 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
                             />
                           </div>
                           <div className="col-sm mb-2">
-                            <input
-                              type='text'
-                              id='Issued_Type'
-                              className='exp-input-field form-control'
-                              placeholder='Issue Type'
-                              value={Issued_Type}
-                              onChange={(e) => setIssued_Type(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                              autoComplete='off'
-                            />
+
+                            <div class="exp-form-floating">
+                              <div title="select the transaction type">
+                                <Select
+                                  id="issuedType"
+                                  className="exp-input-field"
+                                  classNamePrefix="react-select"
+                                  placeholder="Transaction Type"
+                                  required
+                                  value={selectedIssued}
+                                  onChange={handleChangeIssued}
+                                  options={filteredOptionIssued}
+                                  data-tip="Please select a transaction type"
+                                />
+                              </div>
+                            </div>
                           </div>
                           <div className="mb-2 mt-2 d-flex justify-content-end">
                             <button className="" onClick={handleSearch} title="Search">
@@ -357,6 +454,9 @@ export default function InvIssuedPopup({ open, handleClose, InvIssuedData }) {
                               rowSelection="single"
                               pagination='true'
                               onSelectionChanged={handleRowSelected}
+                              onRowDoubleClicked={handleRowDoubleClick}
+                              headerHeight={28}
+                              rowHeight={25}
                             />
                           </div>
                         </div>

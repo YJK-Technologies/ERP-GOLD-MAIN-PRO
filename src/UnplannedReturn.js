@@ -28,6 +28,7 @@ const UnplannedReturn = () => {
 
   //code added by Pavun purpose of set user permisssion
   const permissions = JSON.parse(sessionStorage.getItem('permissions')) || {};
+
   const returnPermission = permissions
     .filter(permission => permission.screen_type === 'UnplannedReturn')
     .map(permission => permission.permission_type.toLowerCase());
@@ -36,9 +37,11 @@ const UnplannedReturn = () => {
   const [rowDataTax, setRowDataTax] = useState([]);
   const [activeTable, setActiveTable] = useState('myTable');
   const [global, setGlobal] = useState(null)
+  const [issuedId, setIssuedId] = useState('');
   const [globalItem, setGlobalItem] = useState(null)
   const [returnType, setReturnType] = useState('');
   const [returnDate, setReturnDate] = useState('');
+
   const [returnId, setReturnId] = useState('');
   const [returnDrop, setReturnDrop] = useState([]);
   const [selectedReturn, setSelectedReturn] = useState(null);
@@ -62,6 +65,82 @@ const UnplannedReturn = () => {
   const [showAsterisk, setShowAsterisk] = useState(false);
   const [loading, setLoading] = useState(false);
   const [warehouse, setWarehouse] = useState('');
+
+  const company_code = sessionStorage.getItem('selectedCompanyCode');
+
+  //code added by Ramya  purpose of keyboard shortcut functionality
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // 1. Ensure keys only trigger on F-keys
+      if (!['F1', 'F3', 'F4', 'F5', 'F6', 'F8'].includes(e.key)) {
+        return;
+      }
+
+      // 2. Prevent default browser shortcut actions (e.g., F1 Help, F5 Refresh)
+      e.preventDefault();
+      e.stopPropagation();
+
+      // 3. Prevent execution if screen is currently loading
+      if (loading) return;
+
+      switch (e.key) {
+        case 'F1':
+          // Open Item Search Popup
+          setOpen(true);
+          break;
+
+
+        case 'F3':
+          // New / Reset Sales Invoice Form
+          if (window.confirm("Start a new adjustment? Unsaved changes will be lost.")) {
+            handleReload();
+          }
+          break;
+
+        case 'F4':
+          // Save / Complete Invoice (Same logic as Save Button)
+          handleSaveButtonClick();
+          break;
+
+        case 'F5':
+          // Search Existing Invoices to Edit
+          setOpen1(true);
+          break;
+
+        case 'F6':
+          // Delete selected line item in AG Grid
+          if (issuedId) {
+            handleDeleteButtonClick();
+          } else {
+            alert("Please save the invoice before deleting.");
+          }
+          break;
+
+        case 'F8':
+          // Print Invoice
+          if (showExcelButton && issuedId) {
+            generateReport();
+          } else {
+            alert("Please save the invoice before printing.");
+          }
+          break;
+
+        default:
+          break;
+      }
+    };
+
+    // Attach listener
+    window.addEventListener('keydown', handleKeyDown);
+
+    // Clean up listener on unmount
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [loading, showExcelButton, issuedId, rowData]);
+
+  //code ended by Ramya  purpose of keyboard shortcut functionality
+
 
   useEffect(() => {
     const companyCode = sessionStorage.getItem('selectedCompanyCode');
@@ -245,6 +324,7 @@ const UnplannedReturn = () => {
                 ...row,
                 itemCode: matchedItem.Item_code,
                 itemName: matchedItem.Item_name,
+                Item_BaseUOM: matchedItem.Item_BaseUOM,
                 unitWeight: matchedItem.Item_wigh,
                 purchaseAmt: matchedItem.Item_std_purch_price,
                 taxType: matchedItem.Item_purch_tax_type,
@@ -476,6 +556,13 @@ const UnplannedReturn = () => {
       },
     },
     {
+      headerName: 'Item_BaseUOM',
+      field: 'Item_BaseUOM',
+      editable: !showExcelButton,
+      filter: true,
+      sortable: false
+     },
+    {
       headerName: 'Warehouse',
       field: 'warehouse',
       editable: !showExcelButton,
@@ -536,6 +623,7 @@ const UnplannedReturn = () => {
     {
       headerName: 'Serial No',
       field: 'SerialNo',
+      cellStyle: { textAlign: 'right' },
       editable: true,
       filter: true,
       sortable: false
@@ -543,6 +631,7 @@ const UnplannedReturn = () => {
     {
       headerName: 'Qty',
       field: 'quantityReturned',
+      cellStyle: { textAlign: 'right' },
       editable: true,
       filter: true,
       sortable: false,
@@ -615,6 +704,7 @@ const UnplannedReturn = () => {
         console.log("if", existingItemWithSameCode);
         existingItemWithSameCode.itemCode = item.itemCode;
         existingItemWithSameCode.itemName = item.itemName;
+        existingItemWithSameCode.Item_BaseUOM = item.Item_BaseUOM;
         existingItemWithSameCode.unitWeight = item.unitWeight;
         existingItemWithSameCode.purchaseAmt = item.purchaseAmt;
         existingItemWithSameCode.taxType = item.taxType;
@@ -630,6 +720,7 @@ const UnplannedReturn = () => {
           serialNumber: highestSerialNumber,
           itemCode: item.itemCode,
           itemName: item.itemName,
+          Item_BaseUOM: item.Item_BaseUOM,
           unitWeight: item.unitWeight,
           purchaseAmt: item.purchaseAmt,
           taxType: item.taxType,
@@ -732,6 +823,7 @@ const UnplannedReturn = () => {
     try {
       const Header = {
         company_code: sessionStorage.getItem('selectedCompanyCode'),
+        location_code: sessionStorage.getItem("selectedLocationCode"),
         DateReturned: returnDate,
         Return_Type: returnType,
         created_by: sessionStorage.getItem('selectedUserCode')
@@ -776,6 +868,7 @@ const UnplannedReturn = () => {
         const Details = {
           created_by: sessionStorage.getItem('selectedUserCode'),
           company_code: sessionStorage.getItem('selectedCompanyCode'),
+          location_code: sessionStorage.getItem("selectedLocationCode"),
           ReturnID: ReturnID,
           DateReturned: returnDate,
           Warehouse: row.warehouse,
@@ -783,7 +876,8 @@ const UnplannedReturn = () => {
           ItemSNo: row.serialNumber,
           ItemCode: row.itemCode,
           ItemName: row.itemName,
-          Serial_no: row.serialno,
+          Item_BaseUOM: row.Item_BaseUOM,
+          Serial_no: row.SerialNo,
           QuantityReturned: Number(row.quantityReturned),
           ReasonForReturn: row.reasonForReturn,
           Condition: row.condition,
@@ -866,7 +960,9 @@ const UnplannedReturn = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ ReturnID: returnId, company_code: sessionStorage.getItem("selectedCompanyCode") })
+        body: JSON.stringify({ ReturnID: returnId, company_code: sessionStorage.getItem("selectedCompanyCode"),
+          location_code: sessionStorage.getItem("selectedLocationCode"),
+         })
 
       });
       if (response.ok) {
@@ -887,7 +983,9 @@ const UnplannedReturn = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ ReturnID: returnId, company_code: sessionStorage.getItem("selectedCompanyCode") })
+        body: JSON.stringify({ ReturnID: returnId, company_code: sessionStorage.getItem("selectedCompanyCode"),
+          location_code: sessionStorage.getItem("selectedLocationCode"),
+         })
       });
       if (response.ok) {
         return true;
@@ -954,6 +1052,7 @@ const UnplannedReturn = () => {
               serialNumber: item.ItemSNo,
               itemCode: item.ItemCode,
               itemName: item.ItemName,
+              Item_BaseUOM: item.Item_BaseUOM,
               warehouse: item.Warehouse,
               supplier: item.Supplier,
               quantityReturned: item.QuantityReturned,
@@ -1118,7 +1217,7 @@ const UnplannedReturn = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ transaction_no: ReturnID })
+        body: JSON.stringify({ transaction_no: ReturnID, company_code })
       });
 
       if (response.ok) {
@@ -1130,6 +1229,7 @@ const UnplannedReturn = () => {
             serialNumber: ItemSNo,
             itemCode: ItemCode,
             itemName: ItemName,
+            Item_BaseUOM: item.Item_BaseUOM,
             warehouse: Warehouse,
             supplier: Supplier,
             quantityReturned: QuantityReturned,
@@ -1275,6 +1375,7 @@ const UnplannedReturn = () => {
       "Item Name": row.itemName.toString(),
       "Warehouse": row.warehouse.toString(),
       "Supplier": row.supplier.toString(),
+      "Serial No": row.SerialNo.toString(),
       "Quantity Returned": row.quantityReturned.toString(),
       "Reason For Return": row.reasonForReturn.toString(),
       "Condition": row.condition.toString(),
@@ -1315,79 +1416,79 @@ const UnplannedReturn = () => {
 
   const handleExcelDownload = () => {
 
-  const filteredRowData = rowData.filter(row => row.quantityReturned > 0);
+    const filteredRowData = rowData.filter(row => row.quantityReturned > 0);
 
-  if (rowData.length === 0 || !returnId || !returnDate || !selectedReturn) {
-    toast.warning("No Data Available");
-    return;
-  }
+    if (rowData.length === 0 || !returnId || !returnDate || !selectedReturn) {
+      toast.warning("No Data Available");
+      return;
+    }
 
-  const headerData = [{
-    "Transaction ID": returnId,
-    "Transaction Date": returnDate,
-    "Transaction Type": selectedReturn.value,
-  }];
+    const headerData = [{
+      "Transaction ID": returnId,
+      "Transaction Date": returnDate,
+      "Transaction Type": selectedReturn.value,
+    }];
 
-  const transformedData = transformRowData(filteredRowData);
+    const transformedData = transformRowData(filteredRowData);
 
-  // Header Sheet
-  const headerSheet = XLSX.utils.aoa_to_sheet([
-    ["Inventory Return"],
-    [`Company Code : ${sessionStorage.getItem("selectedCompanyCode")}`],
-    [],
-  ]);
+    // Header Sheet
+    const headerSheet = XLSX.utils.aoa_to_sheet([
+      ["Inventory Return"],
+      [`Company Name : ${sessionStorage.getItem("selectedCompanyName")}`],
+      [],
+    ]);
 
-  XLSX.utils.sheet_add_json(headerSheet, headerData, {
-    origin: "A4",
-  });
-
-  // Merge Heading
-  headerSheet["!merges"] = [
-    {
-      s: { r: 0, c: 0 }, // A1
-      e: { r: 0, c: 7 }, // H1
-    },
-    {
-      s: { r: 1, c: 0 }, // A2
-      e: { r: 1, c: 7 }, // H2
-    },
-  ];
-
-  // Details Sheet
-  const rowDataSheet = XLSX.utils.json_to_sheet(transformedData);
-
-  // Auto Fit Function
-  const autoFitColumns = (worksheet, data) => {
-    const cols = [];
-
-    data.forEach((row) => {
-      Object.keys(row).forEach((key, i) => {
-        const value = row[key] == null ? "" : row[key].toString();
-
-        cols[i] = Math.max(
-          cols[i] || key.length,
-          key.length,
-          value.length
-        );
-      });
+    XLSX.utils.sheet_add_json(headerSheet, headerData, {
+      origin: "A4",
     });
 
-    worksheet["!cols"] = cols.map(width => ({
-      wch: width + 5,
-    }));
+    // Merge Heading
+    headerSheet["!merges"] = [
+      {
+        s: { r: 0, c: 0 }, // A1
+        e: { r: 0, c: 7 }, // H1
+      },
+      {
+        s: { r: 1, c: 0 }, // A2
+        e: { r: 1, c: 7 }, // H2
+      },
+    ];
+
+    // Details Sheet
+    const rowDataSheet = XLSX.utils.json_to_sheet(transformedData);
+
+    // Auto Fit Function
+    const autoFitColumns = (worksheet, data) => {
+      const cols = [];
+
+      data.forEach((row) => {
+        Object.keys(row).forEach((key, i) => {
+          const value = row[key] == null ? "" : row[key].toString();
+
+          cols[i] = Math.max(
+            cols[i] || key.length,
+            key.length,
+            value.length
+          );
+        });
+      });
+
+      worksheet["!cols"] = cols.map(width => ({
+        wch: width + 5,
+      }));
+    };
+
+    // Apply Auto Width
+    autoFitColumns(headerSheet, headerData);
+    autoFitColumns(rowDataSheet, transformedData);
+
+    // Workbook
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, headerSheet, "Header Data");
+    XLSX.utils.book_append_sheet(workbook, rowDataSheet, "Details Data");
+
+    XLSX.writeFile(workbook, "Inventory_Return.xlsx");
   };
-
-  // Apply Auto Width
-  autoFitColumns(headerSheet, headerData);
-  autoFitColumns(rowDataSheet, transformedData);
-
-  // Workbook
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, headerSheet, "Header Data");
-  XLSX.utils.book_append_sheet(workbook, rowDataSheet, "Details Data");
-
-  XLSX.writeFile(workbook, "Inventory_Return.xlsx");
-};
   const handleAddRow = () => {
     const serialNumber = rowData.length + 1;
     const newRow = { serialNumber, itemCode: '', itemName: '', serialno: '', warehouse: selectedWarehouse ? selectedWarehouse.value : '', supplier: '', quantityReturned: '', reasonForReturn: '', condition: '', processedBy: '', approvalStatus: '', actionTaken: '', notes: '' };
@@ -1425,6 +1526,28 @@ const UnplannedReturn = () => {
     }
   };
 
+  // For default warehouse
+  useEffect(() => {
+    if (!selectedWarehouse) {
+      return;
+    }
+
+    setRowData(prevRowData =>
+      prevRowData.map(row => {
+        // Only set default warehouse if the row has no warehouse
+        if (!row.warehouse || row.warehouse.trim() === '') {
+          return {
+            ...row,
+            warehouse: selectedWarehouse.value
+          };
+        }
+
+        // Keep existing warehouse value
+        return row;
+      })
+    );
+  }, [selectedWarehouse]);
+
   return (
     <div className="container-fluid Topnav-screen">
       {loading && <LoadingScreen />}
@@ -1437,7 +1560,7 @@ const UnplannedReturn = () => {
             </div>
             <div class="d-flex justify-content-end me-5">
               {saveButtonVisible && ['add', 'all permission'].some(permission => returnPermission.includes(permission)) && (
-                <savebutton className="purbut" title='save' onClick={handleSaveButtonClick}>
+                <savebutton className="purbut" title='Save' onClick={handleSaveButtonClick}>
                   <i class="fa-regular fa-floppy-disk"></i>
                 </savebutton>
               )}
@@ -1447,21 +1570,21 @@ const UnplannedReturn = () => {
                 </printbutton>
               )} */}
               {['delete', 'all permission'].some(permission => returnPermission.includes(permission)) && (
-                <delbutton className="purbut" onClick={handleDeleteButtonClick} title='delete' >
+                <delbutton className="purbut" onClick={handleDeleteButtonClick} title='Delete' >
                   <i class="fa-solid fa-trash"></i>
                 </delbutton>
               )}
               {['all permission', 'view'].some(permission => returnPermission.includes(permission)) && (
-                <printbutton className="purbut" title="print" onClick={generateReport}>
+                <printbutton className="purbut" title="Print" onClick={generateReport}>
                   <i class="fa-solid fa-file-pdf"></i>
                 </printbutton>
               )}
               {showExcelButton && (
-                <printbutton className="purbut" title='excel' onClick={handleExcelDownload}>
+                <printbutton className="purbut" title='Excel' onClick={handleExcelDownload}>
                   <i class="fa-solid fa-file-excel"></i>
                 </printbutton>
               )}
-              <printbutton className="purbut" onClick={handleReload}>
+              <printbutton className="purbut" title='Reload' onClick={handleReload}>
                 <i class="fa-solid fa-arrow-rotate-right"></i>
               </printbutton>
             </div>
@@ -1537,7 +1660,7 @@ const UnplannedReturn = () => {
                     className="exp-input-field form-control justify-content-start"
                     type="text"
                     placeholder=""
-                    title='Please enter the transaction ID'
+                    title='Enter the Transaction ID'
                     required
                     value={returnId}
                     onChange={(e) => setReturnId(e.target.value)}
@@ -1547,7 +1670,7 @@ const UnplannedReturn = () => {
                   />
                   <div className='position-absolute mt-1 me-2'>
                     <span className="icon searchIcon"
-                    title='Inventory Return Help'
+                      title='Inventory Return Help'
                       onClick={handleInvReturn}>
                       <i class="fa fa-search"></i>
                     </span>
@@ -1563,7 +1686,7 @@ const UnplannedReturn = () => {
                   id="returnDate"
                   className="exp-input-field form-control"
                   type="date"
-                  title='Please enter the transaction date'
+                  title='Enter the Transaction Date'
                   placeholder=""
                   required
                   value={returnDate}
@@ -1576,36 +1699,37 @@ const UnplannedReturn = () => {
                 {!showAsterisk && <span className="text-danger">*</span>}
               </label>
               <div class="exp-form-floating">
-                <div title="select a transaction type">
-                <Select
-                  id="returnType"
-                  className="exp-input-field"
-                  placeholder=""
-                  required
-                  value={selectedReturn}
-                  onChange={handleChangeReturn}
-                  options={filteredOptionReturn}
-                  data-tip="Please select a transaction type"
-                />
+                <div title="Select a Transaction Type">
+                  <Select
+                    id="returnType"
+                    className="exp-input-field"
+                    classNamePrefix="react-select"
+                    placeholder=""
+                    required
+                    value={selectedReturn}
+                    onChange={handleChangeReturn}
+                    options={filteredOptionReturn}
+                    data-tip="Please select a transaction type"
+                  />
                 </div>
               </div>
             </div>
             <div className="col-md-3 form-group mb-2">
               <label for="">Default Warehouse</label>
               <div class="exp-form-floating">
-                <div title="select a default warehouse">
-                <Select
-                  id="returnType"
-                  className="exp-input-field"
-                  placeholder=""
-                  required
-                  value={selectedWarehouse}
-                  onChange={handleChangeWarehouse}
-                  options={filteredOptionWarehouse}
-                  data-tip="Please select a default warehouse"
-                />
-                
-</div>
+                <div title="Select the Default Warehouse">
+                  <Select
+                    id="returnType"
+                    className="exp-input-field"
+                    classNamePrefix="react-select"
+                    placeholder=""
+                    required
+                    value={selectedWarehouse}
+                    onChange={handleChangeWarehouse}
+                    options={filteredOptionWarehouse}
+                    data-tip="Please select a default warehouse"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1629,7 +1753,7 @@ const UnplannedReturn = () => {
               </icon>
               <icon
                 type="button"
-                title='Less row'
+                title='Remove row'
                 class="popups-btn"
                 onClick={handleRemoveRow}>
                 <FontAwesomeIcon icon={faMinus} />
@@ -1642,6 +1766,8 @@ const UnplannedReturn = () => {
               rowData={rowData}
               defaultColDef={{ editable: true, resizable: true }}
               onCellValueChanged={handleCellValueChanged}
+              headerHeight={28}
+              rowHeight={25}
             />
           </div>
         </div>

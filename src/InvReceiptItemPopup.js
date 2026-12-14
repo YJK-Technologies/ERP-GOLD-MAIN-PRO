@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import * as React from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { toast } from 'react-toastify';
 import LoadingScreen from './Loading';
+import Select from "react-select";
 
 const config = require('./Apiconfig');
 
@@ -163,6 +164,69 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
   const [status, setstatus] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // For Dropdown
+  const [selectedBrand, setSelectedBrand] = useState("");
+  const [ourbranddrop, setourbranddrop] = useState([]);
+  const ourbrand = useRef(null);
+  const Status = useRef(null);
+
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [statusDrop, setStatusDrop] = useState("");
+  const [statusdropDown, setStatusdropDown] = useState([]);
+
+
+
+  const handleChangeBrand = (selectedBrand) => {
+    setSelectedBrand(selectedBrand);
+    setItem_Our_Brand(selectedBrand ? selectedBrand.value : "");
+  };
+
+  const filteredOptionBrand = ourbranddrop.map((option) => ({
+    value: option.attributedetails_name,
+    label: option.attributedetails_name,
+  }));
+
+  useEffect(() => {
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
+
+    fetch(`${config.apiBaseUrl}/ourbrand`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ company_code }),
+    })
+      .then((data) => data.json())
+      .then((val) => setourbranddrop(val))
+      .catch((error) => console.error("Error fetching data:", error));
+  }, []);
+
+  const handleChangeStatus = (selectedStatus) => {
+    setSelectedStatus(selectedStatus);
+    setstatus(selectedStatus ? selectedStatus.value : "");
+  };
+
+  const filteredOptionStatus = statusdropDown.map((option) => ({
+    value: option.attributedetails_name,
+    label: option.attributedetails_name,
+  }));
+
+  useEffect(() => {
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
+
+    fetch(`${config.apiBaseUrl}/status`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ company_code }),
+    })
+      .then((data) => data.json())
+      .then((val) => setStatusdropDown(val))
+      .catch((error) => console.error("Error fetching data:", error));
+  }, []);
+
+
   const handleSearchItem = async () => {
     setLoading(true);
     try {
@@ -171,7 +235,10 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({  company_code : sessionStorage.getItem('selectedCompanyCode'),Item_code, Item_variant, Item_name, Item_short_name, Item_Our_Brand, status }) // Send company_no and company_name as search criteria
+        body: JSON.stringify({
+          company_code: sessionStorage.getItem('selectedCompanyCode'),
+          Item_code, Item_variant, Item_name, Item_short_name, Item_Our_Brand, status
+        }) // Send company_no and company_name as search criteria
       });
       if (response.ok) {
         const searchData = await response.json();
@@ -213,8 +280,29 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
   };
 
   const handleConfirm = () => {
+    // Check whether an item is selected
+    // Check whether an item is selected
+    if (selectedRows.length === 0) {
+      toast.warning("Please select an item.");
+      return;
+    }
+
+    // Get the selected item
+    const selectedItem = selectedRows[0];
+
+    // Debug - check the actual data
+    console.log("Selected Item:", selectedItem);
+    console.log("Item Status:", selectedItem.status);
+
+    // Validate item status
+    if (String(selectedItem.status ?? "").trim().toLowerCase() !== "active") {
+      toast.warning("The selected item is not active.");
+      return;
+    }
+    // Only active item will reach here       
     const selectedData = selectedRows.map(row => ({
       itemCode: row.Item_code,
+      Item_BaseUOM: row.Item_BaseUOM,
       itemName: row.Item_name,
       unitWeight: row.Item_wigh,
       purchaseAmt: row.Item_std_purch_price,
@@ -229,8 +317,36 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
     setSelectedRows([]);
   }
 
+  const handleRowDoubleClick = (params) => {
+    const row = params.data;
+    if (!row) return;
+
+    if (String(row.status ?? "").trim().toLowerCase() !== "active") {
+      toast.warning("The selected item is not active.");
+      return;
+    }
+
+    const selectedData = [{
+      itemCode: row.Item_code,
+      itemName: row.Item_name,
+      Item_BaseUOM: row.Item_BaseUOM,
+      unitWeight: row.Item_wigh,
+      purchaseAmt: row.Item_std_purch_price,
+      taxType: row.Item_purch_tax_type,
+      taxDetails: row.combined_tax_details,
+      taxPer: row.combined_tax_percent,
+    }];
+
+    console.log('Selected Data (Double Click):', selectedData);
+    handleItem(selectedData);
+    handleClose();
+    clearInputs([]);
+    setRowData([]);
+    setSelectedRows([]);
+  };
+
   return (
-    <div>      
+    <div>
       {open && (
         <fieldset>
           <div>
@@ -245,7 +361,7 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                           <div className="purbut mb-0 d-flex justify-content-between" >
                             <h1 align="left" className="purbut">Item Help</h1>
                             <button onClick={handleClose} className="purbut btn btn-danger shadow-none rounded-0 h-70 fs-5" required title="Close">
-                            <i class="fa-solid fa-xmark"></i>
+                              <i class="fa-solid fa-xmark"></i>
                             </button>
                           </div>
                           <div class="d-flex justify-content-between">
@@ -290,6 +406,7 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                               placeholder="Item Name"
                               title='Please enter the item name'
                               value={Item_name}
+                              maxLength={255}
                               onChange={(e) => setItem_name(e.target.value)}
                               onKeyDown={(e) => e.key === 'Enter' && handleSearchItem()}
                               autoComplete="off"
@@ -308,32 +425,38 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                               autoComplete="off"
                             />
                           </div>
+
                           <div className="col-sm mb-2">
-                            <input
-                              type="text"
-                              id="OurBrand"
-                              className="exp-input-field form-control"
-                              placeholder="Our Brand"
-                              value={Item_Our_Brand}
-                              title='Please enter the our brand'
-                              onChange={(e) => setItem_Our_Brand(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && handleSearchItem()}
-                              autoComplete="off"
-                            />
+                            <div title="Select the Our Brand ">
+                              <Select
+                                id="ahsts"
+                                value={selectedBrand}
+                                onChange={handleChangeBrand}
+                                options={filteredOptionBrand}
+                                className="exp-input-field"
+                                classNamePrefix="react-select"
+                                placeholder="Our Brand"
+                                isClearable
+                                ref={ourbrand}
+                              />
+                            </div>
                           </div>
+
                           <div className="col-sm mb-2">
-                            <input
-                              type="text"
-                              id="Status"
-                              className="exp-input-field form-control"
-                              placeholder="Status"
-                              title='Please enter the status'
-                              value={status}
-                              onChange={(e) => setstatus(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && handleSearchItem()}
-                              autoComplete="off"
-                            />
+                            <div title="Select the Status ">
+                              <Select
+                                id="ahsts"
+                                value={selectedStatus}
+                                onChange={handleChangeStatus}
+                                options={filteredOptionStatus}
+                                className="exp-input-field"
+                                classNamePrefix="react-select"
+                                placeholder="Status"
+                                isClearable
+                              />
+                            </div>
                           </div>
+
                           <div className="mb-2 mt-2 d-flex justify-content-end">
                             <icon className="icon popups-btn" title='Search' onClick={handleSearchItem}>
                               <FontAwesomeIcon icon={faMagnifyingGlass} />
@@ -354,6 +477,9 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                             rowSelection="multiple"
                             pagination
                             onSelectionChanged={handleRowSelected}
+                            onRowDoubleClicked={handleRowDoubleClick}
+                            headerHeight={28}
+                            rowHeight={25}
                           />
                         </div>
                       </div>
@@ -375,7 +501,7 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                           </div>
                           <div className="mb-0 d-flex justify-content-end" >
                             <button onClick={handleClose} className="closebtn2" required title="Close">
-                            <i class="fa-solid fa-xmark"></i>
+                              <i class="fa-solid fa-xmark"></i>
                             </button>
                           </div>
                         </div>
@@ -417,6 +543,7 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                               className="exp-input-field form-control"
                               placeholder="Item Name"
                               value={Item_name}
+                              maxLength={255}
                               onChange={(e) => setItem_name(e.target.value)}
                               onKeyDown={(e) => e.key === 'Enter' && handleSearchItem()}
                               autoComplete="off"
@@ -434,30 +561,38 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                               autoComplete="off"
                             />
                           </div>
+
                           <div className="col-sm mb-2">
-                            <input
-                              type="text"
-                              id="OurBrand"
-                              className="exp-input-field form-control"
-                              placeholder="Our Brand"
-                              value={Item_Our_Brand}
-                              onChange={(e) => setItem_Our_Brand(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && handleSearchItem()}
-                              autoComplete="off"
-                            />
+                            <div title="Select the Our Brand ">
+                              <Select
+                                id="ahsts"
+                                value={selectedBrand}
+                                onChange={handleChangeBrand}
+                                options={filteredOptionBrand}
+                                className="exp-input-field"
+                                classNamePrefix="react-select"
+                                placeholder="Our Brand"
+                                isClearable
+                                ref={ourbrand}
+                              />
+                            </div>
                           </div>
+
                           <div className="col-sm mb-2">
-                            <input
-                              type="text"
-                              id="Status"
-                              className="exp-input-field form-control"
-                              placeholder="Status"
-                              value={status}
-                              onChange={(e) => setstatus(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && handleSearchItem()}
-                              autoComplete="off"
-                            />
+                            <div title="Select the Status ">
+                              <Select
+                                id="ahsts"
+                                value={selectedStatus}
+                                onChange={handleChangeStatus}
+                                options={filteredOptionStatus}
+                                className="exp-input-field"
+                                classNamePrefix="react-select"
+                                placeholder="Status"
+                                isClearable
+                              />
+                            </div>
                           </div>
+
                           <div className="mb-2 mt-2 d-flex justify-content-end">
                             <button className="" onClick={handleSearchItem}>
                               <FontAwesomeIcon icon={faMagnifyingGlass} />
@@ -478,6 +613,9 @@ export default function InventoryReceiptItemPopup({ open, handleClose, handleIte
                             rowSelection="multiple"
                             pagination
                             onSelectionChanged={handleRowSelected}
+                            onRowDoubleClicked={handleRowDoubleClick}
+                            headerHeight={28}
+                            rowHeight={25}
                           />
                         </div>
                       </div>

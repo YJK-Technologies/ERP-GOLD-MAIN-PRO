@@ -33,12 +33,14 @@ const UnplannedIssued = () => {
     .map(permission => permission.permission_type.toLowerCase());
 
   const [hovered, setHovered] = useState(false);
+  const [transaction_no, settransaction_no] = useState("");
   const [rowData, setRowData] = useState([{ serialNumber: 1, itemCode: '', itemName: '', warehouse: '', department: '', quantityIssued: '', reasonForIssuance: '', issuedBy: '', approvalStatus: '', actionTaken: '', notes: '' }]);
   const [activeTable, setActiveTable] = useState('myTable');
   const [global, setGlobal] = useState(null)
   const [globalItem, setGlobalItem] = useState(null)
   const [issuedType, setIssuedType] = useState('');
   const [issuedDate, setIssuedDate] = useState('');
+  const [Reference_no, setReference_no] = useState('');
   const [issuedId, setIssuedId] = useState('');
   const [issuedDrop, setIssuedDrop] = useState([]);
   const [selectedIssued, setSelectedIssued] = useState(null);
@@ -65,6 +67,124 @@ const UnplannedIssued = () => {
   const [loading, setLoading] = useState(false);
   const [warehouse, setWarehouse] = useState('');
   const [department, setDepartment] = useState('');
+
+  //code added by Ramya  purpose of keyboard shortcut functionality
+      useEffect(() => {
+          const handleKeyDown = (e) => {
+            // 1. Ensure keys only trigger on F-keys
+            if (!['F1', 'F3', 'F4', 'F5', 'F6', 'F8'].includes(e.key)) {
+              return;
+            }
+      
+            // 2. Prevent default browser shortcut actions (e.g., F1 Help, F5 Refresh)
+            e.preventDefault();
+            e.stopPropagation();
+      
+            // 3. Prevent execution if screen is currently loading
+            if (loading) return;
+      
+            switch (e.key) {
+              case 'F1':
+                // Open Item Search Popup
+                setOpen(true); 
+                break;
+      
+  
+              case 'F3':
+                // New / Reset Sales Invoice Form
+                if (window.confirm("Start a new adjustment? Unsaved changes will be lost.")) {
+                  handleReload(); 
+                }
+                break;  
+      
+              case 'F4':
+                // Save / Complete Invoice (Same logic as Save Button)
+                handleSaveButtonClick(); 
+                break;
+      
+              case 'F5':
+                // Search Existing Invoices to Edit
+                setOpen1(true); 
+                break;
+      
+              case 'F6':
+                // Delete selected line item in AG Grid
+                if ( issuedId) {
+                  handleDeleteButtonClick();
+                } else {
+                  alert("Please save the invoice before deleting.");
+                }
+                break;
+      
+              case 'F8':
+                // Print Invoice
+                if (showExcelButton && issuedId) {
+                  generateReport();
+                } else {
+                  alert("Please save the invoice before printing.");
+                }
+                break;
+      
+              default:
+                break;
+            }
+          };
+      
+          // Attach listener
+          window.addEventListener('keydown', handleKeyDown);
+      
+          // Clean up listener on unmount
+          return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+          };
+        }, [loading, showExcelButton, issuedId, rowData]);
+      
+  //code ended by Ramya  purpose of keyboard shortcut functionality
+
+    // For default warehouse
+    useEffect(() => {
+    if (!selectedWarehouse) {
+      return;
+    }
+  
+    setRowData(prevRowData =>
+      prevRowData.map(row => {
+        // Only set default warehouse if the row has no warehouse
+        if (!row.warehouse || row.warehouse.trim() === '') {
+          return {
+            ...row,
+            warehouse: selectedWarehouse.value
+          };
+        }
+  
+        // Keep existing warehouse value
+        return row;
+      })
+    );
+  }, [selectedWarehouse]);
+
+      // For default department
+    useEffect(() => {
+    if ( !selecteddept) {
+      return;
+    }
+  
+    setRowData(prevRowData =>
+      prevRowData.map(row => {
+        // Only set default department if the row has no department
+        if (!row.department || row.department.trim() === '') {
+          return {
+            ...row,
+            department: selecteddept.value
+          };
+        }
+  
+        // Keep existing department value
+        return row;
+      })
+    );
+  }, [ selecteddept]);
+
 
   useEffect(() => {
     const today = new Date();
@@ -242,6 +362,7 @@ const UnplannedIssued = () => {
               return {
                 ...row,
                 itemCode: matchedItem.Item_code,
+                Item_BaseUOM: matchedItem.Item_BaseUOM,
                 itemName: matchedItem.Item_name,
                 unitWeight: matchedItem.Item_wigh,
                 purchaseAmt: matchedItem.Item_std_purch_price,
@@ -260,23 +381,24 @@ const UnplannedIssued = () => {
       } else if (response.status === 404) {
         toast.warning('Data not found!', {
           onClose: () => {
-            const updatedRowData = rowData.map(row => {
-              if (row.itemCode === params.data.itemCode) {
-                return {
-                  ...row,
-                  itemCode: '',
-                  itemName: '',
-                  unitWeight: 0,
-                  purchaseAmt: 0,
-                  taxType: '',
-                  taxDetails: '',
-                  taxPer: '',
-                  warehouse: ''
-                };
-              }
-              return row;
-            });
-            setRowData(updatedRowData);
+            setRowData(prevRowData =>
+              prevRowData.map(row => {
+                if (row.itemCode === params.data.itemCode) {
+                  return {
+                    ...row,
+                    itemCode: '',
+                    itemName: '',
+                    unitWeight: 0,
+                    purchaseAmt: 0,
+                    taxType: '',
+                    taxDetails: '',
+                    taxPer: '',
+                    warehouse: ''
+                  };
+                }
+                return row;
+              })
+            );
           }
         });
       } else {
@@ -476,6 +598,13 @@ const UnplannedIssued = () => {
         );
       },
     },
+            {
+          headerName: 'Item_BaseUOM',
+          field: 'Item_BaseUOM',
+          editable: !showExcelButton,
+          filter: true,
+          sortable: false
+        },
     {
       headerName: 'Warehouse',
       field: 'warehouse',
@@ -543,6 +672,7 @@ const UnplannedIssued = () => {
     {
       headerName: 'Serial No',
       field: 'serialno',
+      cellStyle: { textAlign: 'right' },
       editable: !showExcelButton,
       filter: true,
       sortable: false
@@ -550,6 +680,7 @@ const UnplannedIssued = () => {
     {
       headerName: 'Qty',
       field: 'quantityIssued',
+      cellStyle: { textAlign: 'right' },
       editable: !showExcelButton,
       filter: true,
       sortable: false,
@@ -589,6 +720,7 @@ const UnplannedIssued = () => {
         console.log("if", existingItemWithSameCode);
         existingItemWithSameCode.itemCode = item.itemCode;
         existingItemWithSameCode.itemName = item.itemName;
+        existingItemWithSameCode.Item_BaseUOM = item.Item_BaseUOM;
         existingItemWithSameCode.unitWeight = item.unitWeight;
         existingItemWithSameCode.purchaseAmt = item.purchaseAmt;
         existingItemWithSameCode.taxType = item.taxType;
@@ -670,7 +802,7 @@ const UnplannedIssued = () => {
 
   //CODE TO SAVE INVENTORY RETURN 
   const handleSaveButtonClick = async () => {
-    if (!issuedDate || !issuedType) {
+    if (!issuedDate || !issuedType ) {
       setError(" ");
       toast.warning("Missing required fields");
       return;
@@ -698,8 +830,10 @@ const UnplannedIssued = () => {
 
       const Header = {
         company_code: sessionStorage.getItem('selectedCompanyCode'),
+        location_code: sessionStorage.getItem("selectedLocationCode"),
         DateIssued: issuedDate,
         Issued_Type: issuedType,
+        Reference_no : Reference_no,
         created_by: sessionStorage.getItem('selectedUserCode')
       };
 
@@ -744,6 +878,7 @@ const UnplannedIssued = () => {
         const Details = {
           created_by: sessionStorage.getItem('selectedUserCode'),
           company_code: sessionStorage.getItem('selectedCompanyCode'),
+          location_code: sessionStorage.getItem("selectedLocationCode"),
           IssuanceID: IssuedID,
           DateIssued: issuedDate,
           Warehouse: row.warehouse,
@@ -751,6 +886,7 @@ const UnplannedIssued = () => {
           ItemSNo: row.serialNumber,
           ItemCode: row.itemCode,
           ItemName: row.itemName,
+          Item_BaseUOM: row.Item_BaseUOM,
           Serial_No: row.serialno,
           QuantityIssued: Number(row.quantityIssued),
           ReasonForIssuance: row.reasonForIssuance,
@@ -834,7 +970,7 @@ const UnplannedIssued = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ IssuanceID: issuedId, company_code: sessionStorage.getItem("selectedCompanyCode") })
+        body: JSON.stringify({ IssuanceID: issuedId, company_code: sessionStorage.getItem("selectedCompanyCode"), location_code: sessionStorage.getItem("selectedLocationCode"), })
       });
       if (response.ok) {
         return true
@@ -854,7 +990,7 @@ const UnplannedIssued = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ IssuanceID: issuedId, company_code: sessionStorage.getItem("selectedCompanyCode") })
+        body: JSON.stringify({ IssuanceID: issuedId, company_code: sessionStorage.getItem("selectedCompanyCode"),location_code: sessionStorage.getItem("selectedLocationCode"), })
       });
       if (response.ok) {
         return true;
@@ -904,6 +1040,7 @@ const UnplannedIssued = () => {
           const item = searchData.Header[0];
           setIssuedDate(formatDate(item.DateIssued));
           setIssuedId(item.IssuanceID);
+          setReference_no(item.Reference_no);
           const selectedIssued = filteredOptionIssued.find(option => option.value === item.Issued_Type);
           setSelectedIssued(selectedIssued);
 
@@ -911,6 +1048,7 @@ const UnplannedIssued = () => {
           console.log("Header Data is empty or not found");
           setIssuedDate('');
           setIssuedId('');
+          setReference_no('');
           setIssuedType('')
         }
 
@@ -930,13 +1068,14 @@ const UnplannedIssued = () => {
               actionTaken: item.ActionTaken,
               notes: item.Notes,
               serialno: item.Serial_No
+              
             };
           });
 
           setRowData(updatedRowData);
         } else {
           console.log("Detail Data is empty or not found");
-          setRowData([{ serialNumber: 1, itemCode: '', itemName: '', warehouse: '', department: '', quantityIssued: '', reasonForIssuance: '', issuedBy: '', approvalStatus: '', actionTaken: '', notes: '' }]);
+          setRowData([{ serialNumber: 1, itemCode: '', itemName: '', warehouse: '', department: '', quantityIssued: '', reasonForIssuance: '', issuedBy: '', approvalStatus: '', actionTaken: '', notes: '', serialno: '', Reference_no: '' }]);
         }
 
         console.log("data fetched successfully")
@@ -946,7 +1085,7 @@ const UnplannedIssued = () => {
         setIssuedDate('');
         setIssuedId('');
         setIssuedType('');
-        setRowData([{ serialNumber: 1, itemCode: '', itemName: '', warehouse: '', department: '', quantityIssued: '', reasonForIssuance: '', issuedBy: '', approvalStatus: '', actionTaken: '', notes: '' }]);
+        setRowData([{ serialNumber: 1, itemCode: '', itemName: '', warehouse: '', department: '', quantityIssued: '', reasonForIssuance: '', issuedBy: '', approvalStatus: '', actionTaken: '', notes: '', serialno: '', Reference_no: '' }]);
 
       } else {
         const errorResponse = await response.json();
@@ -1044,7 +1183,7 @@ const UnplannedIssued = () => {
     setShowExcelButton(true);
     setShowAsterisk(true);
     if (data && data.length > 0) {
-      const [{ IssuanceID, DateIssued, Issued_Type }] = data;
+      const [{ IssuanceID, DateIssued, Issued_Type,Reference_no }] = data;
 
       const issuedId = document.getElementById('issuedId');
       if (issuedId) {
@@ -1058,6 +1197,14 @@ const UnplannedIssued = () => {
       if (issuedDate) {
         issuedDate.value = DateIssued;
         setIssuedDate(formatDate(DateIssued));
+      } else {
+        console.error('issuedDate element not found');
+      }
+
+       const ReferenceNo = document.getElementById('ReferenceNo');
+      if (ReferenceNo) {
+        ReferenceNo.value = Reference_no;
+        setReference_no((Reference_no));
       } else {
         console.error('issuedDate element not found');
       }
@@ -1125,86 +1272,87 @@ const UnplannedIssued = () => {
       "Item Name": row.itemName.toString(),
       "Warehouse": row.warehouse.toString(),
       "Department": row.department.toString(),
+      "Serial No": row.serialno.toString(),
       "Quantity Issued": row.quantityIssued.toString(),
       "Reason For Issuance": row.reasonForIssuance.toString(),
       "Issued By": row.issuedBy.toString(),
     }));
   };
 
-const handleExcelDownload = () => {
-  const filteredRowData = rowData.filter(row => row.quantityIssued > 0);
+  const handleExcelDownload = () => {
+    const filteredRowData = rowData.filter(row => row.quantityIssued > 0);
 
-  if (rowData.length === 0 || !issuedId || !issuedDate || !selectedIssued) {
-    toast.warning("No Data Available");
-    return;
-  }
+    if (rowData.length === 0 || !issuedId || !issuedDate || !selectedIssued) {
+      toast.warning("No Data Available");
+      return;
+    }
 
-  const headerData = [{
-    "Transaction ID": issuedId,
-    "Transaction Date": issuedDate,
-    "Transaction Type": selectedIssued.value,
-  }];
+    const headerData = [{
+      "Transaction ID": issuedId,
+      "Transaction Date": issuedDate,
+      "Transaction Type": selectedIssued.value,
+    }];
 
-  const transformedData = transformRowData(filteredRowData);
+    const transformedData = transformRowData(filteredRowData);
 
-  // Header Sheet
-  const headerSheet = XLSX.utils.aoa_to_sheet([
-    ["Inventory Issued"], // Heading
-    [`Company Code : ${sessionStorage.getItem("selectedCompanyCode")}`],
-    [],
-  ]);
+    // Header Sheet
+    const headerSheet = XLSX.utils.aoa_to_sheet([
+      ["Inventory Issued"], // Heading
+      [`Company Name: ${sessionStorage.getItem("selectedCompanyName")}`],
+      [],
+    ]);
 
-  XLSX.utils.sheet_add_json(headerSheet, headerData, {
-    origin: "A4",
-  });
-
-  // Merge Heading
-  headerSheet["!merges"] = [
-    {
-      s: { r: 0, c: 0 }, // A1
-      e: { r: 0, c: 7 }, // H1
-    },
-    {
-      s: { r: 1, c: 0 }, // A2
-      e: { r: 1, c: 7 }, // H2
-    },
-  ];
-
-  // Details Sheet
-  const rowDataSheet = XLSX.utils.json_to_sheet(transformedData);
-
-  // Auto Fit Function
-  const autoFitColumns = (worksheet, data) => {
-    const cols = [];
-
-    data.forEach((row) => {
-      Object.keys(row).forEach((key, i) => {
-        const value = row[key] == null ? "" : row[key].toString();
-
-        cols[i] = Math.max(
-          cols[i] || key.length,
-          key.length,
-          value.length
-        );
-      });
+    XLSX.utils.sheet_add_json(headerSheet, headerData, {
+      origin: "A4",
     });
 
-    worksheet["!cols"] = cols.map((width) => ({
-      wch: width + 5,
-    }));
+    // Merge Heading
+    headerSheet["!merges"] = [
+      {
+        s: { r: 0, c: 0 }, // A1
+        e: { r: 0, c: 7 }, // H1
+      },
+      {
+        s: { r: 1, c: 0 }, // A2
+        e: { r: 1, c: 7 }, // H2
+      },
+    ];
+
+    // Details Sheet
+    const rowDataSheet = XLSX.utils.json_to_sheet(transformedData);
+
+    // Auto Fit Function
+    const autoFitColumns = (worksheet, data) => {
+      const cols = [];
+
+      data.forEach((row) => {
+        Object.keys(row).forEach((key, i) => {
+          const value = row[key] == null ? "" : row[key].toString();
+
+          cols[i] = Math.max(
+            cols[i] || key.length,
+            key.length,
+            value.length
+          );
+        });
+      });
+
+      worksheet["!cols"] = cols.map((width) => ({
+        wch: width + 5,
+      }));
+    };
+
+    // Apply Auto Width
+    autoFitColumns(headerSheet, headerData);
+    autoFitColumns(rowDataSheet, transformedData);
+
+    // Workbook
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, headerSheet, "Header Data");
+    XLSX.utils.book_append_sheet(workbook, rowDataSheet, "Details Data");
+
+    XLSX.writeFile(workbook, "Inventory_Issued.xlsx");
   };
-
-  // Apply Auto Width
-  autoFitColumns(headerSheet, headerData);
-  autoFitColumns(rowDataSheet, transformedData);
-
-  // Workbook
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, headerSheet, "Header Data");
-  XLSX.utils.book_append_sheet(workbook, rowDataSheet, "Details Data");
-
-  XLSX.writeFile(workbook, "Inventory_Issued.xlsx");
-};
 
   const handleAddRow = () => {
     const serialNumber = rowData.length + 1;
@@ -1416,7 +1564,7 @@ const handleExcelDownload = () => {
             </div>
             <div className="d-flex justify-content-end purbut me-3">
               {saveButtonVisible && ['add', 'all permission'].some(permission => issuedPermission.includes(permission)) && (
-                <savebutton className="purbut" title='save' onClick={handleSaveButtonClick} >
+                <savebutton className="purbut" title='Save' onClick={handleSaveButtonClick} >
                   <i class="fa-regular fa-floppy-disk"></i>
                 </savebutton>
               )}
@@ -1426,21 +1574,21 @@ const handleExcelDownload = () => {
                 </printbutton>
               )} */}
               {['delete', 'all permission'].some(permission => issuedPermission.includes(permission)) && (
-                <delbutton className="purbut" title='delete' onClick={handleDeleteButtonClick}>
+                <delbutton className="purbut" title='Delete' onClick={handleDeleteButtonClick}>
                   <i class="fa-solid fa-trash"></i>
                 </delbutton>
               )}
               {['all permission', 'view'].some(permission => issuedPermission.includes(permission)) && (
-                <printbutton className="purbut" title="print" onClick={generateReport}>
+                <printbutton className="purbut" title="Print" onClick={generateReport}>
                   <i class="fa-solid fa-file-pdf"></i>
                 </printbutton>
               )}
               {showExcelButton && (
-                <printbutton className="purbut" title='excel' onClick={handleExcelDownload}>
+                <printbutton className="purbut" title='Excel' onClick={handleExcelDownload}>
                   <i class="fa-solid fa-file-excel"></i>
                 </printbutton>
               )}
-              <printbutton className="purbut" onClick={handleReload}>
+              <printbutton className="purbut" title='Reload' onClick={handleReload}>
                 <i class="fa-solid fa-arrow-rotate-right"></i>
               </printbutton>
             </div>
@@ -1521,11 +1669,11 @@ const handleExcelDownload = () => {
                     onKeyPress={handleKeyPress}
                     maxLength={50}
                     autoComplete='off'
-                    title='Please enter the transaction ID'
+                    title='Enter the Transaction ID'
                   />
                   <div className='position-absolute mt-1 me-2'>
                     <span className="icon searchIcon"
-                     title='Inventory Issue Help'
+                      title='Inventory Issue Help'
                       onClick={handleInvIssued}>
                       <i class="fa fa-search"></i>
                     </span>
@@ -1543,7 +1691,7 @@ const handleExcelDownload = () => {
                   type="date"
                   placeholder=""
                   required
-                  title='Please enter the transaction date'
+                  title='Enter the Transaction Date'
                   min={financialYearStart}
                   max={financialYearEnd}
                   value={issuedDate}
@@ -1556,58 +1704,78 @@ const handleExcelDownload = () => {
                 {!showAsterisk && <span className="text-danger">*</span>}
               </label>
               <div class="exp-form-floating">
-                <div title="select the transaction type">
-                <Select
-                  id="issuedType"
-                  className="exp-input-field"
+                <div title="Select the Transaction Type">
+                  <Select
+                    id="issuedType"
+                    className="exp-input-field"
+                    classNamePrefix="react-select"
+                    placeholder=""
+                    required
+                    value={selectedIssued}
+                    onChange={handleChangeIssued}
+                    options={filteredOptionIssued}
+                    data-tip="Please select a transaction type"
+                    styles={{menu: (provided) => ({ ...provided, zIndex: 9999 })}}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="col-md-3 form-group mb-2" >
+              <label for="">Reference No</label>
+              <div class="exp-form-floating" >
+                <input
+                  id="ReferenceNo"
+                  className="exp-input-field form-control"
+                  type="text"
                   placeholder=""
                   required
-                  value={selectedIssued}
-                  onChange={handleChangeIssued}
-                  options={filteredOptionIssued}
-                  data-tip="Please select a transaction type"
+                  title='Enter the Reference number'
+                  value={Reference_no}
+                  onChange={(e) => setReference_no(e.target.value)}
                 />
-              </div>
               </div>
             </div>
             <div className="col-md-3 form-group">
               <div class="exp-form-floating">
                 <div class="d-flex justify-content-start">
                   <div>
-                    <label for="rid" class="exp-form-labels">Department ID</label>
+                    <label for="rid" class="exp-form-labels">Default Department</label>
                   </div>
                 </div>
-                 <div class="exp-form-floating">
-                  <div title="select a department ID">
-                  <Select
-                    id="deptid"
-                    value={selecteddept}
-                    onChange={handleChangedept}
-                    options={filteredOptionDepartment}
-                    className=" exp-input-field position-relative "
-                    data-tip="Please select a department ID"
-                    placeholder=""
-                  />
+                <div class="exp-form-floating">
+                  <div title="Select a Default Department">
+                    <Select
+                      id="deptid"
+                      value={selecteddept}
+                      onChange={handleChangedept}
+                      options={filteredOptionDepartment}
+                      className=" exp-input-field position-relative "
+                      classNamePrefix="react-select"
+                      data-tip="Please select a Default Department"
+                      placeholder=""
+                      styles={{menu: (provided) => ({ ...provided, zIndex: 9999 })}}
+                    />
                   </div>
                 </div>
               </div>
-            
             </div>
             <div className="col-md-3 form-group mb-2">
               <label for="">Default Warehouse</label>
               <div class="exp-form-floating">
-                <div title='Select a default warehouse'>
-                <Select
-                  id="returnType"
-                  className="exp-input-field"
-                  placeholder=""
-                  required
-                  value={selectedWarehouse}
-                  onChange={handleChangeWarehouse}
-                   options={filteredOptionWarehouse}
-                  data-tip="Please select a default warehouse"
-                />
-              </div>
+                <div title='Select a Default Warehouse'>
+                  <Select
+                    id="returnType"
+                    className="exp-input-field"
+                    classNamePrefix="react-select"
+                    placeholder=""
+                    required
+                    value={selectedWarehouse}
+                    onChange={handleChangeWarehouse}
+                    options={filteredOptionWarehouse}
+                    data-tip="Please select a default warehouse"
+                    styles={{menu: (provided) => ({ ...provided, zIndex: 9999 })}}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1626,7 +1794,7 @@ const handleExcelDownload = () => {
               <icon type="button" onClick={handleAddRow} title='Add row' class="popups-btn">
                 <FontAwesomeIcon icon={faPlus} />
               </icon>
-              <icon type="button" onClick={handleRemoveRow} title='Less row' class="popups-btn">
+              <icon type="button" onClick={handleRemoveRow} title='Remove row' class="popups-btn">
                 <FontAwesomeIcon icon={faMinus} />
               </icon>
             </div>
@@ -1637,6 +1805,8 @@ const handleExcelDownload = () => {
               rowData={rowData}
               defaultColDef={{ editable: true, resizable: true }}
               onCellValueChanged={handleCellValueChanged}
+              headerHeight={28}
+              rowHeight={25}
             />
           </div>
         </div>
