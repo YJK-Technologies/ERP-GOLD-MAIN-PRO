@@ -21,6 +21,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { showConfirmationToast } from './ToastConfirmation';
 import LoadingScreen from './Loading';
+import PurchaseOrderPopup from './PurchaseOrderPopup';
 
 const config = require('./Apiconfig');
 
@@ -34,6 +35,7 @@ const UnplannedReceipt = () => {
 
   const [rowData, setRowData] = useState([{ serialNumber: 1, itemCode: '', itemName: '', warehouse: '', supplier: '', purchaseOrderID: '', quantityReceived: '', condition: '', receivedBy: '', approvalStatus: '', notes: '' }]);
   const [activeTable, setActiveTable] = useState('myTable');
+  const [issuedId, setIssuedId] = useState('');
   const [global, setGlobal] = useState(null)
   const [globalItem, setGlobalItem] = useState(null)
   const [receiptType, setReceiptType] = useState('');
@@ -61,6 +63,80 @@ const UnplannedReceipt = () => {
   const [financialYearEnd, setFinancialYearEnd] = useState('');
   const [loading, setLoading] = useState(false);
   const [warehouse, setWarehouse] = useState('');
+
+  //code added by Ramya  purpose of keyboard shortcut functionality
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // 1. Ensure keys only trigger on F-keys
+      if (!['F1', 'F3', 'F4', 'F5', 'F6', 'F8'].includes(e.key)) {
+        return;
+      }
+
+      // 2. Prevent default browser shortcut actions (e.g., F1 Help, F5 Refresh)
+      e.preventDefault();
+      e.stopPropagation();
+
+      // 3. Prevent execution if screen is currently loading
+      if (loading) return;
+
+      switch (e.key) {
+        case 'F1':
+          // Open Item Search Popup
+          setOpen(true);
+          break;
+
+
+        case 'F3':
+          // New / Reset Sales Invoice Form
+          if (window.confirm("Start a new adjustment? Unsaved changes will be lost.")) {
+            handleReload();
+          }
+          break;
+
+        case 'F4':
+          // Save / Complete Invoice (Same logic as Save Button)
+          handleSaveButtonClick();
+          break;
+
+        case 'F5':
+          // Search Existing Invoices to Edit
+          setOpen1(true);
+          break;
+
+        case 'F6':
+          // Delete selected line item in AG Grid
+          if (issuedId) {
+            handleDeleteButtonClick();
+          } else {
+            alert("Please save the invoice before deleting.");
+          }
+          break;
+
+        case 'F8':
+          // Print Invoice
+          if (showExcelButton && issuedId) {
+            generateReport();
+          } else {
+            alert("Please save the invoice before printing.");
+          }
+          break;
+
+        default:
+          break;
+      }
+    };
+
+    // Attach listener
+    window.addEventListener('keydown', handleKeyDown);
+
+    // Clean up listener on unmount
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [loading, showExcelButton, issuedId, rowData]);
+
+  //code ended by Ramya  purpose of keyboard shortcut functionality
+
 
   useEffect(() => {
     const companyCode = sessionStorage.getItem('selectedCompanyCode');
@@ -240,6 +316,7 @@ const UnplannedReceipt = () => {
                 ...row,
                 itemCode: matchedItem.Item_code,
                 itemName: matchedItem.Item_name,
+                Item_BaseUOM: matchedItem.Item_BaseUOM,
                 unitWeight: matchedItem.Item_wigh,
                 purchaseAmt: matchedItem.Item_std_purch_price,
                 taxType: matchedItem.Item_purch_tax_type,
@@ -256,23 +333,26 @@ const UnplannedReceipt = () => {
       } else if (response.status === 404) {
         toast.warning('Data not found!', {
           onClose: () => {
-            const updatedRowData = rowData.map(row => {
-              if (row.itemCode === params.data.itemCode) {
-                return {
-                  ...row,
-                  itemCode: '',
-                  itemName: '',
-                  unitWeight: 0,
-                  purchaseAmt: 0,
-                  taxType: '',
-                  taxDetails: '',
-                  taxPer: '',
-                  warehouse: ''
-                };
-              }
-              return row;
-            });
-            setRowData(updatedRowData);
+            // const updatedRowData = rowData.map(row => {
+            setRowData(prevRowData =>
+              prevRowData.map(row => {
+                if (row.itemCode === params.data.itemCode) {
+                  return {
+                    ...row,
+                    itemCode: '',
+                    itemName: '',
+                    unitWeight: 0,
+                    purchaseAmt: 0,
+                    taxType: '',
+                    taxDetails: '',
+                    taxPer: '',
+                    warehouse: ''
+                  };
+                }
+                return row;
+              })
+            );
+            // setRowData(updatedRowData);
           }
         });
       } else {
@@ -497,15 +577,27 @@ const UnplannedReceipt = () => {
     console.log('Opening popup...');
   };
 
+  const handlePurchaseOpen = (params) => {
+    const GlobalSerialNumber = params.data.serialNumber
+    setGlobal(GlobalSerialNumber)
+    const GLobalItem = params.data.itemCode
+    console.log(GLobalItem)
+    setGlobalItem(GLobalItem)
+    setOpen3(true);
+  };
+
   //Item Name Popup
   const [open, setOpen] = React.useState(false);
   const [open1, setOpen1] = React.useState(false);
   const [open2, setOpen2] = React.useState(false);
+  const [open3, setOpen3] = React.useState(false);
 
   const handleClose = () => {
     setOpen(false);
     setOpen1(false);
     setOpen2(false);
+    setOpen3(false);
+
   };
 
 
@@ -592,6 +684,13 @@ const UnplannedReceipt = () => {
         );
       },
     },
+        {
+      headerName: 'Item_BaseUOM',
+      field: 'Item_BaseUOM',
+      editable: !showExcelButton,
+      filter: true,
+      sortable: false
+    },
     {
       headerName: 'Warehouse',
       field: 'warehouse',
@@ -651,18 +750,60 @@ const UnplannedReceipt = () => {
       sortable: false
     },
     {
-      headerName: 'PurchaseOrder ID',
+      headerName: 'Purchase Order ID',
       field: 'purchaseOrderID',
       editable: !showExcelButton,
       filter: true,
-      sortable: false,
       cellEditorParams: {
-        maxLength: 20,
+        maxLength: 18,
+      },
+      // onCellValueChanged: function (params) {
+      //   handleWarehouseCode(params);
+      // },
+      sortable: false,
+      autoComplete: false,
+      cellRenderer: (params) => {
+        const cellWidth = params.column.getActualWidth();
+        const isWideEnough = cellWidth > 30;
+        const showSearchIcon = isWideEnough;
+
+        return (
+          <div className="position-relative d-flex align-items-center" style={{ minHeight: '100%' }}>
+            <div className="flex-grow-1">
+              {params.editing ? (
+                <input
+                  type="text"
+                  className="form-control"
+                  value={params.value || ''}
+                  onChange={(e) => params.setValue(e.target.value)}
+                  style={{ width: '100%' }}
+                />
+              ) : (
+                params.value
+              )}
+            </div>
+            {showSearchIcon && (
+              <span
+                className="icon searchIcon"
+                style={{
+                  position: 'absolute',
+                  right: '-10px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                }}
+                onClick={() => handlePurchaseOpen(params)}
+              >
+                <i className="fa fa-search"></i>
+              </span>
+            )}
+          </div>
+        );
       },
     },
     {
       headerName: 'Serial No',
       field: 'serialno',
+      cellStyle: { textAlign: 'right' },
       editable: !showExcelButton,
       filter: true,
       sortable: false
@@ -670,6 +811,7 @@ const UnplannedReceipt = () => {
     {
       headerName: 'Qty',
       field: 'quantityReceived',
+      cellStyle: { textAlign: 'right' },
       editable: true,
       filter: true,
       sortable: false
@@ -702,14 +844,14 @@ const UnplannedReceipt = () => {
     //   maxWidth: 315,
     //   sortable: false,
     // },
-    // {
-    //   headerName: 'Notes',
-    //   field: 'notes',
-    //   editable: true,
-    //   maxWidth: 150,
-    //   filter: true,
-    //   sortable: false
-    // },
+    {
+      headerName: 'Notes',
+      field: 'notes',
+      editable: !showExcelButton,
+      // maxWidth: 250,
+      filter: true,
+      sortable: false
+    },
   ];
 
   const handleItem = async (selectedData) => {
@@ -724,6 +866,7 @@ const UnplannedReceipt = () => {
         console.log("if", existingItemWithSameCode);
         existingItemWithSameCode.itemCode = item.itemCode;
         existingItemWithSameCode.itemName = item.itemName;
+        existingItemWithSameCode.Item_BaseUOM = item.Item_BaseUOM;
         existingItemWithSameCode.unitWeight = item.unitWeight;
         existingItemWithSameCode.purchaseAmt = item.purchaseAmt;
         existingItemWithSameCode.taxType = item.taxType;
@@ -739,6 +882,7 @@ const UnplannedReceipt = () => {
           serialNumber: highestSerialNumber,
           itemCode: item.itemCode,
           itemName: item.itemName,
+          Item_BaseUOM: item.Item_BaseUOM,
           unitWeight: item.unitWeight,
           purchaseAmt: item.purchaseAmt,
           taxType: item.taxType,
@@ -841,6 +985,7 @@ const UnplannedReceipt = () => {
 
       const Header = {
         company_code: sessionStorage.getItem('selectedCompanyCode'),
+        location_code: sessionStorage.getItem("selectedLocationCode"),
         DateReceived: receiptDate,
         Receipt_Type: receiptType,
         created_by: sessionStorage.getItem('selectedUserCode')
@@ -885,6 +1030,7 @@ const UnplannedReceipt = () => {
       for (const row of validRows) {
         const Details = {
           company_code: sessionStorage.getItem('selectedCompanyCode'),
+          location_code: sessionStorage.getItem("selectedLocationCode"),
           created_by: sessionStorage.getItem('selectedUserCode'),
           ReceiptID: ReceiptID,
           DateReceived: receiptDate,
@@ -893,6 +1039,7 @@ const UnplannedReceipt = () => {
           ItemSNo: row.serialNumber,
           ItemCode: row.itemCode,
           ItemName: row.itemName,
+          Item_BaseUOM: row.Item_BaseUOM,
           Serial_No: row.serialno,
           QuantityReceived: Number(row.quantityReceived),
           Condition: row.condition,
@@ -977,7 +1124,7 @@ const UnplannedReceipt = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ company_code: sessionStorage.getItem('selectedCompanyCode'), ReceiptID: receiptId })
+        body: JSON.stringify({ company_code: sessionStorage.getItem('selectedCompanyCode'),location_code: sessionStorage.getItem("selectedLocationCode"), ReceiptID: receiptId })
       });
       if (response.ok) {
         return true;
@@ -997,7 +1144,7 @@ const UnplannedReceipt = () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ company_code: sessionStorage.getItem('selectedCompanyCode'), ReceiptID: receiptId })
+        body: JSON.stringify({ company_code: sessionStorage.getItem('selectedCompanyCode'),location_code: sessionStorage.getItem("selectedLocationCode"), ReceiptID: receiptId })
       });
       if (response.ok) {
         return true;
@@ -1178,8 +1325,14 @@ const UnplannedReceipt = () => {
     }
   };
 
+
+
   const handleInvReceipt = () => {
     setOpen2(true);
+  };
+
+  const handlePurchase = () => {
+    setOpen3(true);
   };
 
   const InvReceiptData = async (data) => {
@@ -1218,6 +1371,8 @@ const UnplannedReceipt = () => {
       console.log("Data not fetched...!");
     }
   };
+
+
 
   const InventoryReceipt = async (ReceiptID) => {
     try {
@@ -1269,6 +1424,7 @@ const UnplannedReceipt = () => {
       "Warehouse": row.warehouse.toString(),
       "Supplier": row.supplier.toString(),
       "PurchaseOrder ID": row.purchaseOrderID.toString(),
+      "Serial No": row.serialno.toString(),
       "Quantity Received": row.quantityReceived.toString(),
       "Condition": row.condition.toString(),
       "Received By": row.receivedBy.toString(),
@@ -1305,81 +1461,83 @@ const UnplannedReceipt = () => {
   //   XLSX.writeFile(workbook, "Inventory_Receipt.xlsx");
   // };
 
+  const companyName = sessionStorage.getItem('selectedCompanyName')
+
   const handleExcelDownload = () => {
 
-  const filteredRowData = rowData.filter(row => row.quantityReceived > 0);
+    const filteredRowData = rowData.filter(row => row.quantityReceived > 0);
 
-  if (rowData.length === 0 || !receiptId || !receiptDate || !selectedReceipt) {
-    toast.warning("No Data Available");
-    return;
-  }
+    if (rowData.length === 0 || !receiptId || !receiptDate || !selectedReceipt) {
+      toast.warning("No Data Available");
+      return;
+    }
 
-  const headerData = [{
-    "Transaction ID": receiptId,
-    "Transaction Date": receiptDate,
-    "Transaction Type": selectedReceipt.value,
-  }];
+    const headerData = [{
+      "Transaction ID": receiptId,
+      "Transaction Date": receiptDate,
+      "Transaction Type": selectedReceipt.value,
+    }];
 
-  const transformedData = transformRowData(filteredRowData);
+    const transformedData = transformRowData(filteredRowData);
 
-  // Header Sheet
-  const headerSheet = XLSX.utils.aoa_to_sheet([
-    ["Inventory Receipt"],
-    [`Company Code : ${sessionStorage.getItem("selectedCompanyCode")}`],
-    [],
-  ]);
+    // Header Sheet
+    const headerSheet = XLSX.utils.aoa_to_sheet([
+      ["Inventory Receipt"],
+      [`Company Name : ${companyName}`],
+      [],
+    ]);
 
-  XLSX.utils.sheet_add_json(headerSheet, headerData, {
-    origin: "A4",
-  });
-
-  // Merge Heading
-  headerSheet["!merges"] = [
-    {
-      s: { r: 0, c: 0 }, // A1
-      e: { r: 0, c: 7 }, // H1
-    },
-    {
-      s: { r: 1, c: 0 }, // A2
-      e: { r: 1, c: 7 }, // H2
-    },
-  ];
-
-  // Details Sheet
-  const rowDataSheet = XLSX.utils.json_to_sheet(transformedData);
-
-  // Auto Fit Function
-  const autoFitColumns = (worksheet, data) => {
-    const cols = [];
-
-    data.forEach((row) => {
-      Object.keys(row).forEach((key, i) => {
-        const value = row[key] == null ? "" : row[key].toString();
-
-        cols[i] = Math.max(
-          cols[i] || key.length,
-          key.length,
-          value.length
-        );
-      });
+    XLSX.utils.sheet_add_json(headerSheet, headerData, {
+      origin: "A4",
     });
 
-    worksheet["!cols"] = cols.map(width => ({
-      wch: width + 5,
-    }));
+    // Merge Heading
+    headerSheet["!merges"] = [
+      {
+        s: { r: 0, c: 0 }, // A1
+        e: { r: 0, c: 7 }, // H1
+      },
+      {
+        s: { r: 1, c: 0 }, // A2
+        e: { r: 1, c: 7 }, // H2
+      },
+    ];
+
+    // Details Sheet
+    const rowDataSheet = XLSX.utils.json_to_sheet(transformedData);
+
+    // Auto Fit Function
+    const autoFitColumns = (worksheet, data) => {
+      const cols = [];
+
+      data.forEach((row) => {
+        Object.keys(row).forEach((key, i) => {
+          const value = row[key] == null ? "" : row[key].toString();
+
+          cols[i] = Math.max(
+            cols[i] || key.length,
+            key.length,
+            value.length
+          );
+        });
+      });
+
+      worksheet["!cols"] = cols.map(width => ({
+        wch: width + 5,
+      }));
+    };
+
+    // Apply Auto Width
+    autoFitColumns(headerSheet, headerData);
+    autoFitColumns(rowDataSheet, transformedData);
+
+    // Workbook
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, headerSheet, "Header Data");
+    XLSX.utils.book_append_sheet(workbook, rowDataSheet, "Details Data");
+
+    XLSX.writeFile(workbook, "Inventory_Receipt.xlsx");
   };
-
-  // Apply Auto Width
-  autoFitColumns(headerSheet, headerData);
-  autoFitColumns(rowDataSheet, transformedData);
-
-  // Workbook
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, headerSheet, "Header Data");
-  XLSX.utils.book_append_sheet(workbook, rowDataSheet, "Details Data");
-
-  XLSX.writeFile(workbook, "Inventory_Receipt.xlsx");
-};
 
   const handleAddRow = () => {
     const serialNumber = rowData.length + 1;
@@ -1415,6 +1573,52 @@ const UnplannedReceipt = () => {
     } else {
       toast.warning('Transaction date must be between April 1st, 2024 and March 31st, 2025.');
     }
+  };
+
+  // For default warehouse
+  useEffect(() => {
+    if (!selectedWarehouse) {
+      return;
+    }
+
+    setRowData(prevRowData =>
+      prevRowData.map(row => {
+        // Only set default warehouse if the row has no warehouse
+        if (!row.warehouse || row.warehouse.trim() === '') {
+          return {
+            ...row,
+            warehouse: selectedWarehouse.value
+          };
+        }
+
+        // Keep existing warehouse value
+        return row;
+      })
+    );
+  }, [selectedWarehouse]);
+
+  const handlePoData = (data) => {
+    console.log('Data received by handleWarehouse:', data);
+
+    const updatedRowData = rowData.map(row => {
+      if (row.serialNumber === global) {
+        const matchedItem = data.find(item => item.id === row.id);
+
+        if (matchedItem) {
+          return {
+            ...row,
+            purchaseOrderID: matchedItem.TransactionNo
+          };
+        } else {
+          console.log('No matching item found for row.id:', row.id);
+        }
+      } else {
+        console.log('No match for row.serialNumber:', row.serialNumber, global);
+      }
+      return row;
+    });
+
+    setRowData(updatedRowData);
   };
 
   return (
@@ -1530,12 +1734,12 @@ const UnplannedReceipt = () => {
                     onChange={(e) => setReceiptId(e.target.value)}
                     onKeyPress={handleKeyPress}
                     maxLength={50}
-                    title='Please enter the transaction ID'
+                    title='Enter the Transaction ID'
                     autoComplete='off'
                   />
                   <div className='position-absolute mt-1 me-2'>
                     <span className="icon searchIcon"
-                    title='Inventory Receipt Help'
+                      title='Inventory Receipt Help'
                       onClick={handleInvReceipt}>
                       <i class="fa fa-search"></i>
                     </span>
@@ -1552,7 +1756,7 @@ const UnplannedReceipt = () => {
                   className="exp-input-field form-control"
                   type="date"
                   placeholder=""
-                  title='Please enter the transaction date'
+                  title='Enter the Transaction Date'
                   required
                   min={financialYearStart}
                   max={financialYearEnd}
@@ -1566,33 +1770,37 @@ const UnplannedReceipt = () => {
             </label>
               <div class="exp-form-floating">
                 <div title="Selecta Transaction Type">
-                <Select
-                  id="receiptType"
-                  className="exp-input-field"
-                  placeholder=""
-                  required
-                  value={selectedReceipt}
-                  onChange={handleChangeReceipt}
-                  options={filteredOptionReceipt}
-                  data-tip="Please select a transaction type"
-                />
-              </div>
+                  <Select
+                    id="receiptType"
+                    className="exp-input-field"
+                    classNamePrefix="react-select"
+                    placeholder=""
+                    required
+                    value={selectedReceipt}
+                    onChange={handleChangeReceipt}
+                    options={filteredOptionReceipt}
+                    data-tip="Please select a transaction type"
+                    styles={{ menu: (provided) => ({ ...provided, zIndex: 9999 }) }}
+                  />
+                </div>
               </div>
             </div>
             <div className="col-md-3 form-group mb-2">
               <label for="">Default Warehouse</label>
               <div class="exp-form-floating">
-                 <div title="Select a Default Warehouse">
-                <Select
-                  id="returnType"
-                  className="exp-input-field"
-                  placeholder=""
-                  required
-                  value={selectedWarehouse}
-                  onChange={handleChangeWarehouse}
-                  options={filteredOptionWarehouse}
-                  data-tip="Please select a default warehouse"
-                />
+                <div title="Select a Default Warehouse">
+                  <Select
+                    id="returnType"
+                    className="exp-input-field"
+                    classNamePrefix="react-select"
+                    placeholder=""
+                    required
+                    value={selectedWarehouse}
+                    onChange={handleChangeWarehouse}
+                    options={filteredOptionWarehouse}
+                    data-tip="Please select a default warehouse"
+                    styles={{ menu: (provided) => ({ ...provided, zIndex: 9999 }) }}
+                  />
                 </div>
               </div>
             </div>
@@ -1610,12 +1818,14 @@ const UnplannedReceipt = () => {
               <icon
                 type="button"
                 class="popups-btn"
+                title="Add Row"
                 onClick={handleAddRow}>
                 <FontAwesomeIcon icon={faPlus} />
               </icon>
               <icon
                 type="button"
                 class="popups-btn"
+                title="Remove Row"
                 onClick={handleRemoveRow}>
                 <FontAwesomeIcon icon={faMinus} />
               </icon>
@@ -1627,6 +1837,8 @@ const UnplannedReceipt = () => {
               rowData={rowData}
               defaultColDef={{ editable: true, resizable: true }}
               onCellValueChanged={handleCellValueChanged}
+              headerHeight={28}
+              rowHeight={25}
             />
           </div>
         </div>
@@ -1635,6 +1847,7 @@ const UnplannedReceipt = () => {
         <InventoryReceiptItemPopup open={open} handleClose={handleClose} handleItem={handleItem} />
         <InventoryReceiptWarehousePopup open={open1} handleClose={handleClose} handleWarehouse={handleWarehouse} />
         <InvReceiptPopup open={open2} handleClose={handleClose} InvReceiptData={InvReceiptData} />
+        <PurchaseOrderPopup open={open3} handleClose={handleClose} handlePoData={handlePoData} />
       </div>
       <div className="shadow-lg p-2 bg-body-tertiary rounded mt-2 mb-2">
         <div className="row ms-2">
