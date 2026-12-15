@@ -192,6 +192,45 @@ const toDecimalOrZero = (val) => {
   return Number.isNaN(num) ? 0 : num;
 };
 
+async function getExistingItemImageFromDb(pool, { company_code, locationcode, Item_code }) {
+  if (!Item_code) return "";
+
+  const result = await pool
+    .request()
+    .input("Item_code", sql.NVarChar, Item_code)
+    .input("company_code", sql.NVarChar, company_code || "")
+    .query(
+      `SELECT TOP 1 item_images
+      FROM tbl_item_brand_info
+      WHERE Item_code = @Item_code
+        AND (@company_code = '' OR company_code = @company_code)`
+    );
+
+  return result.recordset?.[0]?.item_images || "";
+}
+
+// DB lookup for existing Category image
+async function getExistingCategoryImageFromDb(pool, { Keyfield, Item_Category_Code, company_code }) {
+  if (!Keyfield && !Item_Category_Code) return "";
+
+  const result = await pool
+    .request()
+    .input("Keyfield", sql.NVarChar, Keyfield || "")
+    .input("Item_Category_Code", sql.NVarChar, Item_Category_Code || "")
+    .input("company_code", sql.NVarChar, company_code || "")
+    .query(
+      `SELECT TOP 1 Item_Category_Image
+      FROM tbl_Item_Category_Master
+      WHERE (
+        (@Keyfield <> '' AND Keyfield = @Keyfield)
+        OR (@Keyfield = '' AND Item_Category_Code = @Item_Category_Code)
+      )
+      AND (@company_code = '' OR company_code = @company_code)`
+    );
+
+  return result.recordset?.[0]?.Item_Category_Image || "";
+}
+
 const sendOTP = async (email, otp) => {
   const mailOptions = {
     from: "alert@yjktechnologies.com",
