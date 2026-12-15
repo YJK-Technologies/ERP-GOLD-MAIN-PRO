@@ -12,7 +12,7 @@ import LoadingScreen from "./Loading";
 
 const config = require("./Apiconfig");
 
-function ItemInput({}) {
+function ItemInput({ }) {
   const [Item_code, setItem_code] = useState("");
   const inputRef = useRef(null);
   const [Item_variant, setItem_variant] = useState("");
@@ -408,7 +408,7 @@ function ItemInput({}) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ company_code, location_code: sessionStorage.getItem("selectedLocationCode")}),
+      body: JSON.stringify({ company_code, location_code: sessionStorage.getItem("selectedLocationCode") }),
     })
       .then((data) => data.json())
       .then((val) => setvariantdrop(val))
@@ -585,10 +585,12 @@ function ItemInput({}) {
   //   value: option.attributedetails_name,
   //   label: option.attributedetails_name,
   // }));
-  const filteredOptionVariant = variantdrop.map((option) => ({
-    value: option.Item_Category_Code,
-    label: `${option.Item_Category_Code} - ${option.Item_Category_Name}`,
-  }));
+  const filteredOptionVariant = Array.isArray(variantdrop)
+    ? variantdrop.map((option) => ({
+      value: option.Item_Category_Code,
+      label: `${option.Item_Category_Code} - ${option.Item_Category_Name}`,
+    }))
+    : [];
 
   const filteredOptiontaxitemsales = saltaxdrop.map((option) => ({
     value: option.tax_type,
@@ -597,9 +599,9 @@ function ItemInput({}) {
 
   const filteredOptionOthertaxitemsales = Array.isArray(Othersaltaxdrop)
     ? Othersaltaxdrop.map((option) => ({
-        value: option.Other_Sales_tax_type,
-        label: option.Other_Sales_tax_type, // Concatenate ApprovedBy and EmployeeId with ' - '
-      }))
+      value: option.Other_Sales_tax_type,
+      label: option.Other_Sales_tax_type, // Concatenate ApprovedBy and EmployeeId with ' - '
+    }))
     : [];
 
   const filteredOptiontaxitempur = purtaxdrop.map((option) => ({
@@ -900,13 +902,13 @@ function ItemInput({}) {
       formData.append("modified_by", userCode);
 
       const oldImg =
-      typeof selectedImage === "string" &&
-      !selectedImage.startsWith("data:image/") &&
-      !selectedImage.startsWith("blob:")
-        ? selectedImage
-        : "";
+        typeof selectedImage === "string" &&
+          !selectedImage.startsWith("data:image/") &&
+          !selectedImage.startsWith("blob:")
+          ? selectedImage
+          : "";
 
-    formData.append("old_image_url", oldImg);
+      formData.append("old_image_url", oldImg);
 
       const fileToUpload = item_images || img?.current?.files?.[0] || null;
       if (fileToUpload) {
