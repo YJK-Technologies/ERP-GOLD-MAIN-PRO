@@ -92,7 +92,7 @@ jobs:
       - name: Start Node backend (NSSM safe)
         shell: powershell
         run: |
-          $name = "ERP-GOLD-MAIN"
+          $name = "YJKERP_GOLD_MAIN_TEST"
           $nssm = "C:\Windows\System32\nssm.exe"
           $node = "C:\Program Files\nodejs\node.exe"
           $app = "C:\inetpub\wwwroot\ERP-GOLD-MAIN-Testing\server\https.js"
