@@ -71,15 +71,34 @@ function CompanyMappingGrid() {
     }, [location.state]);
 
 
+  // useEffect(() => {
+  //   fetch(`${config.apiBaseUrl}/usercode`)
+  //     .then((response) => response.json())
+  //     .then((data) => {
+  //       const UserOption = data.map((option) => option.user_code);
+  //       setusercodedrop(UserOption);
+  //     })
+  //     .catch((error) => console.error("Error fetching data:", error));
+  // }, []);
+
   useEffect(() => {
-    fetch(`${config.apiBaseUrl}/usercode`)
-      .then((response) => response.json())
-      .then((data) => {
-        const UserOption = data.map((option) => option.user_code);
-        setusercodedrop(UserOption);
-      })
-      .catch((error) => console.error("Error fetching data:", error));
-  }, []);
+      const company_code = sessionStorage.getItem('selectedCompanyCode');
+      if (company_code) {
+        fetch(`${config.apiBaseUrl}/usercode`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ company_code }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            const UserOption = data.map(option => option.user_code);
+            setusercodedrop(UserOption);
+          })
+          .catch((error) => console.error('Error fetching data:', error));
+      }
+    }, []);
 
   useEffect(() => {
     fetch(`${config.apiBaseUrl}/Companyno`)
