@@ -690,8 +690,7 @@ function ItemInput({ }) {
       !Item_Register_Brand ||
       !Item_Our_Brand ||
       !MRPprice ||
-      !status ||
-      !itemGroupCode
+      !status 
     ) {
       toast.warning("Error: Missing required fields.");
       setError("true");
@@ -828,8 +827,7 @@ function ItemInput({ }) {
       !selectedRegister ||
       !selectedBrand ||
       !MRPprice ||
-      !selectedStatus ||
-      !itemGroupCode
+      !selectedStatus 
     ) {
       toast.warning("Error: Missing required fields.");
       setError("true");
@@ -1654,11 +1652,8 @@ function ItemInput({ }) {
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
                     <div>
-                      <label
-                        for="state"
-                        className={`${error && !itemGroupCode ? "text-danger" : ""}`}
-                      >
-                        Item Group Code<span className="text-danger">*</span>
+                      <label for="state">
+                        Item Group Code
                       </label>
                     </div>
                     <div title="Select the Status ">

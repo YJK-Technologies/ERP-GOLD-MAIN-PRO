@@ -3029,7 +3029,7 @@ const getAllVendorDetData = async (req, res) => {
   try {
     await connection.connectToDatabase();
     const result = await sql.query(`EXEC sp_vendor_details_info_hdr 'A','','','','','','','','','','','','' ,'','','',
-      '','','','',0,'','','','','','','','','',NULL,NULL,NULL,null,null,null,null,null`);
+      '','','','',0,'','','','','','','','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     res.json(result.recordset);
   } catch (err) {
@@ -3038,46 +3038,10 @@ const getAllVendorDetData = async (req, res) => {
   }
 };
 
-
 const addVendorDetData = async (req, res) => {
-  const {
-    vendor_code,
-    company_code,
-    vendor_name,
-    status,
-    panno,
-    vendor_gst_no,
-    vendor_addr_1,
-    vendor_addr_2,
-    vendor_addr_3,
-    vendor_addr_4,
-    vendor_area_code,
-    vendor_state_code,
-    vendor_country_code,
-    vendor_imex_no,
-    vendor_office_no,
-    vendor_resi_no,
-    vendor_mobile_no,
-    vendor_fax_no,
-    vendor_email_id,
-    vendor_credit_limit,
-    vendor_transport_code,
-    vendor_salesman_code,
-    vendor_broker_code,
-    vendor_weekday_code,
-    contact_person,
-    office_type,
-    created_by,
-    modified_by,
-    tempstr1,
-    tempstr2,
-    tempstr3,
-    tempstr4,
-    datetime1,
-    datetime2,
-    datetime3,
-    datetime4,
-  } = req.body;
+  const { vendor_code, company_code, vendor_name, status, panno, vendor_gst_no, vendor_addr_1, vendor_addr_2, vendor_addr_3, vendor_addr_4, vendor_area_code, vendor_state_code, vendor_country_code,
+    vendor_imex_no, vendor_office_no, vendor_resi_no, vendor_mobile_no, vendor_fax_no, vendor_email_id, vendor_credit_limit, vendor_transport_code, vendor_salesman_code, vendor_broker_code,
+    vendor_weekday_code, contact_person, office_type, created_by, modified_by, vendor_group_code } = req.body;
   let pool;
   try {
     pool = await sql.connect(dbConfig);
@@ -3110,22 +3074,13 @@ const addVendorDetData = async (req, res) => {
       .input("vendor_weekday_code", sql.NVarChar, vendor_weekday_code)
       .input("contact_person", sql.NVarChar, contact_person)
       .input("office_type", sql.NVarChar, office_type)
+      .input("vendor_group_code", sql.NVarChar, vendor_group_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("modified_by", sql.NVarChar, modified_by)
-      .input("tempstr1", sql.NVarChar, tempstr1)
-      .input("tempstr2", sql.NVarChar, tempstr2)
-      .input("tempstr3", sql.NVarChar, tempstr3)
-      .input("tempstr4", sql.NVarChar, tempstr4)
-      .input("datetime1", sql.NVarChar, datetime1)
-      .input("datetime2", sql.NVarChar, datetime2)
-      .input("datetime3", sql.NVarChar, datetime3)
-      .input("datetime4", sql.NVarChar, datetime4)
-      .query(
-        `EXEC sp_vendor_details_info_hdr @mode, @vendor_code, @company_code, '', '', '', '', @vendor_addr_1, @vendor_addr_2,
+      .query(`EXEC sp_vendor_details_info_hdr @mode, @vendor_code, @company_code, '', '', '', '', @vendor_addr_1, @vendor_addr_2,
         @vendor_addr_3, @vendor_addr_4, @vendor_area_code, @vendor_state_code, @vendor_country_code, @vendor_imex_no, @vendor_office_no, @vendor_resi_no, @vendor_mobile_no,
-         @vendor_fax_no, @vendor_email_id, @vendor_credit_limit, @vendor_transport_code, @vendor_salesman_code, @vendor_broker_code, @vendor_weekday_code, @contact_person,@office_type,'',@created_by, @modified_by,
-          @tempstr1, @tempstr2, @tempstr3, @tempstr4, @datetime1, @datetime2, @datetime3, @datetime4`
-      );
+        @vendor_fax_no, @vendor_email_id, @vendor_credit_limit, @vendor_transport_code, @vendor_salesman_code, @vendor_broker_code, @vendor_weekday_code, @contact_person,@office_type,
+        '',@vendor_group_code,@created_by, @modified_by,NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`);
     if (result.rowsAffected && result.rowsAffected[0] > 0) {
       return res.status(200).json({ success: true, message: 'Data inserted successfully' });
     }
@@ -3134,8 +3089,6 @@ const addVendorDetData = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
-
-
 
 const updvendordetData = async (req, res) => {
   const { vendor_codesToUpdate, company_codesToUpdate, updatedData } = req.body;
@@ -3181,22 +3134,13 @@ const updvendordetData = async (req, res) => {
         .input("contact_person", sql.NVarChar, updatedRow.contact_person)
         .input("office_type", sql.NVarChar, updatedRow.office_type)
         .input("keyfield", sql.NVarChar, updatedRow.keyfield)
+        .input("vendor_group_code", sql.NVarChar, updatedRow.vendor_group_code)
         .input("created_by", sql.NVarChar, updatedRow.created_by)
         .input("modified_by", sql.NVarChar, req.headers['modified-by'])
-        .input("tempstr1", sql.NVarChar, updatedRow.tempstr1)
-        .input("tempstr2", sql.NVarChar, updatedRow.tempstr2)
-        .input("tempstr3", sql.NVarChar, updatedRow.tempstr3)
-        .input("tempstr4", sql.NVarChar, updatedRow.tempstr4)
-        .input("datetime1", sql.NVarChar, updatedRow.datetime1)
-        .input("datetime2", sql.NVarChar, updatedRow.datetime2)
-        .input("datetime3", sql.NVarChar, updatedRow.datetime3)
-        .input("datetime4", sql.NVarChar, updatedRow.datetime4)
-        .query(
-          `EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,@vendor_name,@status,@panno,@vendor_gst_no,@vendor_addr_1,@vendor_addr_2,@vendor_addr_3,
+        .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,@vendor_name,@status,@panno,@vendor_gst_no,@vendor_addr_1,@vendor_addr_2,@vendor_addr_3,
             @vendor_addr_4,@vendor_area_code,@vendor_state_code ,@vendor_country_code,@vendor_imex_no,@vendor_office_no,@vendor_resi_no,@vendor_mobile_no,@vendor_fax_no,@vendor_email_id,
-            @vendor_credit_limit,@vendor_transport_code,@vendor_salesman_code,@vendor_broker_code,@vendor_weekday_code, @contact_person,@office_type,@keyfield,@created_by, @modified_by, @tempstr1, @tempstr2, @tempstr3, @tempstr4,
-             @datetime1, @datetime2, @datetime3, @datetime4`
-        );
+            @vendor_credit_limit,@vendor_transport_code,@vendor_salesman_code,@vendor_broker_code,@vendor_weekday_code, @contact_person,@office_type,@keyfield,
+            @vendor_group_code, @created_by, @modified_by, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`);
     }
 
     res.status(200).json("Updated data successfully");
@@ -3205,37 +3149,6 @@ const updvendordetData = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
-
-
-// const VendordeleteData = async (req, res) => {
-//   const { keyfieldsToDelete } = req.body;
-
-//   if (!keyfieldsToDelete || !keyfieldsToDelete.length) {
-//     res.status(400).json("Invalid or empty Codes or codeDetails array.");
-//     return;
-//   }
-
-//   try {
-//     const pool = await connection.connectToDatabase();
-
-//     const deleteQuery = `EXEC sp_vendor_details_info_hdr 'D','',@company_code,'','','','','','','','','','' ,'','','','','','','',0,
-//       '','','','','','',@keyfield,'',@modified_by,NULL,NULL,NULL,null,null,null,null,null
-//       `;
-//     for (let i = 0; i < keyfieldsToDelete.length; i++) {
-//       await pool.request()
-//         .input("keyfield", keyfieldsToDelete[i])
-//         .input("company_code", sql.NVarChar, req.headers['company-code'])
-//         .input("modified_by", sql.NVarChar, req.headers['modified-by'])
-//         .query(deleteQuery);
-
-//     }
-
-//     res.status(200).json("Vendor data deleted successfully");
-//   } catch (err) {
-//     console.error("Error", err);
-//     res.status(500).json({ message: err.message || 'Internal Server Error' });
-//   }
-// };
 
 
 
@@ -3260,7 +3173,7 @@ const VendordeleteData = async (req, res) => {
         .input("company_code", sql.NVarChar, req.headers['company-code'])
         .input("modified_by", sql.NVarChar, req.headers['modified-by'])
         .query(`EXEC sp_vendor_details_info_hdr 'D',@vendor_code,@company_code,'','','','','','','','','','' ,'','','','','','','',0,
-      '','','','','','',@keyfield,'',@modified_by,NULL,NULL,NULL,null,null,null,null,null`);
+      '','','','','','',@keyfield,'','',@modified_by,NULL,NULL,NULL,null,null,null,null,null`);
     }
 
     res.status(200).json("Vendor data deleted successfully");
@@ -4148,7 +4061,6 @@ const roledeleteData = async (req, res) => {
   }
 };
 
-
 const getvendorSearchdata = async (req, res) => {
   const { company_code, vendor_code, vendor_name, panno, vendor_gst_no, vendor_addr_1, vendor_area_code, vendor_state_code, vendor_country_code, vendor_mobile_no, status } = req.body;
 
@@ -4172,7 +4084,7 @@ const getvendorSearchdata = async (req, res) => {
       .input("vendor_country_code", sql.NVarChar, vendor_country_code)
       .input("vendor_mobile_no", sql.NVarChar, vendor_mobile_no)
       .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,@vendor_name,@status,@panno,@vendor_gst_no,@vendor_addr_1,'','','',@vendor_area_code,@vendor_state_code,
-        @vendor_country_code,'','','',@vendor_mobile_no,'' ,'',0,'','','','','','','','','',NULL,NULL,NULL,NULL,NULL,null,null,null`);
+        @vendor_country_code,'','','',@vendor_mobile_no,'' ,'',0,'','','','','','','','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -4185,7 +4097,6 @@ const getvendorSearchdata = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
-
 
 const getAllpurhdrData = async (req, res) => {
   const { company_code } = req.body;
@@ -4567,22 +4478,18 @@ const SalesreturnTotalAmountCalculation = async (req, res) => {
   }
 };
 
-
-
 const getPartyCode = async (req, res) => {
   const { company_code, vendor_code } = req.body;
 
   try {
-    // Connect to the database
     const pool = await connection.connectToDatabase();
-
-    // Execute the query
     const result = await pool
       .request()
       .input("mode", sql.NVarChar, "VCS")
       .input("company_code", sql.NVarChar, company_code)
       .input("vendor_code", sql.NVarChar, vendor_code)
-      .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,'','','','','','','','','','' ,'','','','','','','',0,'','','','','','','','','',NULL,null,null,null,null,null,null,null`);
+      .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,'','','','','','','','','','' ,'','','','','','','',0,'','','','','','','',
+        '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -16081,7 +15988,7 @@ const VendorUpdate = async (req, res) => {
   const { vendor_code, company_code, vendor_name, vendor_gst_no, vendor_addr_1, vendor_addr_2, vendor_addr_3, vendor_addr_4,
     vendor_area_code, vendor_state_code, vendor_country_code, vendor_imex_no, vendor_office_no, vendor_resi_no, vendor_mobile_no,
     vendor_fax_no, vendor_email_id, vendor_credit_limit, vendor_transport_code, vendor_salesman_code, vendor_broker_code,
-    vendor_weekday_code, contact_person, office_type, keyfield, modified_by, status, panno } = req.body;
+    vendor_weekday_code, contact_person, office_type, keyfield, modified_by, status, panno, vendor_group_code } = req.body;
 
   let pool;
   try {
@@ -16116,11 +16023,12 @@ const VendorUpdate = async (req, res) => {
       .input("contact_person", sql.NVarChar, contact_person)
       .input("office_type", sql.NVarChar, office_type)
       .input("keyfield", sql.NVarChar, keyfield)
+      .input("vendor_group_code", sql.NVarChar, vendor_group_code)
       .input("modified_by", sql.NVarChar, modified_by)
       .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,@vendor_name,@status,@panno,@vendor_gst_no,@vendor_addr_1,@vendor_addr_2,@vendor_addr_3,
-              @vendor_addr_4,@vendor_area_code,@vendor_state_code ,@vendor_country_code,@vendor_imex_no,@vendor_office_no,@vendor_resi_no,@vendor_mobile_no,@vendor_fax_no,@vendor_email_id,
-              @vendor_credit_limit,@vendor_transport_code,@vendor_salesman_code,@vendor_broker_code,@vendor_weekday_code, @contact_person,@office_type,@keyfield,'', @modified_by, '', '', '', '',
-               '', '', '', ''`);
+        @vendor_addr_4,@vendor_area_code,@vendor_state_code ,@vendor_country_code,@vendor_imex_no,@vendor_office_no,@vendor_resi_no,@vendor_mobile_no,@vendor_fax_no,@vendor_email_id,
+        @vendor_credit_limit,@vendor_transport_code,@vendor_salesman_code,@vendor_broker_code,@vendor_weekday_code, @contact_person,@office_type,@keyfield,
+        @vendor_group_code, '', @modified_by, '', '', '', '', '', '', '', ''`);
 
     res.status(200).json("Updated data successfully");
   } catch (err) {
@@ -22501,7 +22409,8 @@ const getVendorDetails = async (req, res) => {
       .input("mode", sql.NVarChar, "PV")
       .input("company_code", sql.NVarChar, company_code)
       .input("vendor_code", sql.NVarChar, vendor_code)
-      .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,'','','','','','','','','','' ,'','','','','','','',0,'','','','','','','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+      .query(`EXEC sp_vendor_details_info_hdr @mode,@vendor_code,@company_code,'','','','','','','','','','' ,'','','','','','','',0,'','','','','','','',
+        '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset);
@@ -22513,7 +22422,6 @@ const getVendorDetails = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
-
 
 //CODE ADDED BY PAVUN 26-12-2024
 const getIdentityDocumentSearchCretria = async (req, res) => {
@@ -28703,20 +28611,22 @@ const vendorCodeDropdown = async (req, res) => {
 
     const result = await pool
       .request()
-      .input("mode",          sql.NVarChar, "VC")
-      .input("company_code",  sql.NVarChar, company_code)
-      .query(`EXEC sp_vendor_details_info_hdr @mode,'',@company_code,'','','','','','','','','','' ,'','','','','','','',0,'','','','','','','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+      .input("mode", sql.NVarChar, "VC")
+      .input("company_code", sql.NVarChar, company_code)
+      .query(`EXEC sp_vendor_details_info_hdr @mode,'',@company_code,'','','','','','','','','','' ,'','','','','','','',0,'','','','','','','',
+        '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     if (result.recordset && result.recordset.length > 0) {
-      res.status(200).json(result.recordset); 
+      res.status(200).json(result.recordset);
     } else {
-      res.status(404).json("Data not found"); 
+      res.status(404).json("Data not found");
     }
   } catch (err) {
     console.error("Error", err);
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
+
 
 //code ended by pavun on 13-05-25
 
