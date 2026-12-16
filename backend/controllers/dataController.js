@@ -2772,7 +2772,7 @@ const updtaxdetaildata = async (req, res) => {
 const getAllItemBrandData = async (req, res) => {
   try {
     await connection.connectToDatabase();
-    const result = await sql.query(`EXEC sp_item_brand_info 'A','','','','','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+    const result = await sql.query(`EXEC sp_item_brand_info 'A','','','','','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     res.json(result.recordset);
   } catch (err) {
@@ -2780,8 +2780,6 @@ const getAllItemBrandData = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-
-
 
 //ADD DATAS Item  DETAILS  TABLE
 const addItemBrandData = async (req, res) => {
@@ -2814,18 +2812,10 @@ const addItemBrandData = async (req, res) => {
     MRP_price,
     discount_Percentage,
     created_by,
-    modified_by,
     item_group_code,
     brand_id,
     item_images,
-    tempstr1,
-    tempstr2,
-    tempstr3,
-    tempstr4,
-    datetime1,
-    datetime2,
-    datetime3,
-    datetime4,
+    item_category
   } = req.body;
 
   try {
@@ -2868,19 +2858,12 @@ const addItemBrandData = async (req, res) => {
       .input("item_group_code", sql.NVarChar, item_group_code || "")
       .input("created_by", sql.NVarChar, created_by || "")
       .input("brand_id", sql.NVarChar, brand_id || "")
-      .input("modified_by", sql.NVarChar, modified_by || "")
-      .input("tempstr1", sql.NVarChar, tempstr1 || "")
-      .input("tempstr2", sql.NVarChar, tempstr2 || "")
-      .input("tempstr3", sql.NVarChar, tempstr3 || "")
-      .input("tempstr4", sql.NVarChar, tempstr4 || "")
-      .input("datetime1", sql.NVarChar, datetime1 || null)
-      .input("datetime2", sql.NVarChar, datetime2 || null)
-      .input("datetime3", sql.NVarChar, datetime3 || null)
-      .input("datetime4", sql.NVarChar, datetime4 || null)
+      .input("item_category", sql.NVarChar, item_category || "")
       .query(
         `EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,@Item_variant,@Item_name,@Item_wigh,@Item_BaseUOM,@Item_SecondaryUOM,@Item_short_name,@Item_Last_salesRate_ExTax,
         @Item_Last_salesRate_IncludingTax,@Item_std_purch_price,@Item_std_sales_price,@Item_stock_code,@Item_purch_tax_type,@Item_sales_tax_type,@Item_Costing_Method,@Item_stock_type,
-        @hsn,@Item_Register_Brand,@Item_Our_Brand,@status,@item_images, @barcodeimg,@Item_other_purch_taxtype,@Item_other_sales_taxtype,@MRP_price,@discount_Percentage,'','',@item_group_code,@brand_id, 0, 0, 0, 0, 0, 0, 0, '', '', '',@created_by,@modified_by,@tempstr1,@tempstr2,@tempstr3,@tempstr4,@datetime1,@datetime2,@datetime3,@datetime4`
+        @hsn,@Item_Register_Brand,@Item_Our_Brand,@status,@item_images, @barcodeimg,@Item_other_purch_taxtype,@Item_other_sales_taxtype,@MRP_price,@discount_Percentage,'','',@item_group_code,@brand_id, 0, 0, 0, 0, 0, 0, 0, '', '', '',
+        @item_category,@created_by,'','','','','','','','',''`
       );
 
     if (result.rowsAffected && result.rowsAffected[0] > 0) {
@@ -2900,9 +2883,6 @@ const addItemBrandData = async (req, res) => {
     return res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-
-
-
 
 const deleteItemData = async (req, res) => {
   const Item_codesToDelete = req.body.Item_codes;
@@ -2935,8 +2915,7 @@ const deleteItemData = async (req, res) => {
         .input("company_code", sql.NVarChar, company_code)
         .input("modified_by", sql.NVarChar, modified_by)
         .query(
-          `EXEC sp_item_brand_info  'D',@company_code,@location_code,@Item_code,'','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','',@modified_by,NULL,NULL,NULL,NULL
-          ,NULL,NULL,NULL,NULL`
+          `EXEC sp_item_brand_info  'D',@company_code,@location_code,@Item_code,'','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',@modified_by,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`
         );
 
       if (imageToDelete) {
@@ -3247,7 +3226,6 @@ const addCompanyMappingData = async (req, res) => {
   }
 };
 
-
 const getitemcodepurdata = async (req, res) => {
   const { Item_code, company_code , location_code} = req.body;
   try {
@@ -3260,7 +3238,7 @@ const getitemcodepurdata = async (req, res) => {
       .input("Item_code", sql.NVarChar, Item_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("company_code", sql.NVarChar, company_code)
-      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code, @Item_code,'','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL
+      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code, @Item_code,'','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL
                ,NULL,NULL,NULL,NULL `);
     // Send response
     if (result.recordset.length > 0) {
@@ -3273,7 +3251,6 @@ const getitemcodepurdata = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-
 
 const getAllUserRoleMappingData = async (req, res) => {
   try {
@@ -3488,7 +3465,6 @@ const locationdeleteData = async (req, res) => {
   }
 };
 
-
 const getitemsearchdata = async (req, res) => {
   const { company_code, Item_code, Item_name, Item_variant, Item_short_name, Item_Our_Brand, status, location_code } = req.body;
 
@@ -3506,7 +3482,7 @@ const getitemsearchdata = async (req, res) => {
       .input("Item_Our_Brand", sql.NVarChar, Item_Our_Brand)
       .input("status", sql.NVarChar, status)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,@Item_variant,@Item_name,0,'','',@Item_short_name,0,0,0,0,'','','','','','','',@Item_Our_Brand,@status,'','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,@Item_variant,@Item_name,0,'','',@Item_short_name,0,0,0,0,'','','','','','','',@Item_Our_Brand,@status,'','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -3537,7 +3513,7 @@ const getitempursearchdata = async (req, res) => {
       .input("Item_Our_Brand", sql.NVarChar, Item_Our_Brand)
       .input("status", sql.NVarChar, status)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code, @Item_code,@Item_variant, @Item_name,0,'','',@Item_short_name,0,0,0,0,'','','','','','','',@Item_Our_Brand, @status,'','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
+      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code, @Item_code,@Item_variant, @Item_name,0,'','',@Item_short_name,0,0,0,0,'','','','','','','',@Item_Our_Brand, @status,'','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
     // Send response
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); // 200 OK if data is found
@@ -5631,11 +5607,8 @@ const getItemPrice = async (req, res) => {
       .request()
       .input("mode", sql.NVarChar, "GV")
       .input("Item_code", sql.NVarChar, Item_code)
-
-
       .query(`EXEC sp_item_brand_info @mode,'','',@Item_code,'','',0,'','','',0,0,0,
-                           0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL
-						   ,NULL,NULL,NULL`);
+      0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -5818,7 +5791,6 @@ const getitemstockvalue = async (req, res) => {
   }
 };
 
-
 const getAllItemVarient = async (req, res) => {
   const { company_code, location_code } = req.body;
   try {
@@ -5829,8 +5801,7 @@ const getAllItemVarient = async (req, res) => {
       .input('company_code', sql.NVarChar, company_code)
       .input('location_code', sql.NVarChar, location_code)
       .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,'','','',0,'','','',0,0,0,
-                           0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL
-						   ,NULL,NULL,NULL`);
+      0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     res.json(result.recordset);
   } catch (err) {
@@ -5838,6 +5809,7 @@ const getAllItemVarient = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
+
 //ITEM VARIENT NAME FOR DASHBOARD//DHANA//29JUNE2024
 const getitemvairentname = async (req, res) => {
   const { Item_variant, company_code } = req.body;
@@ -7514,8 +7486,7 @@ const getItemCodeSalesData = async (req, res) => {
       .input("Item_code", sql.NVarChar, Item_code)
       .input("type", sql.NVarChar, type)
       .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,'','',0,'','','',0,0,0,
-          0,'','','','','','','','','','','','','',0,0,@type,'','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL
-    ,NULL,NULL,NULL `);
+          0,'','','','','','','','','','','','','',0,0,@type,'','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
     // Send response
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); // 200 OK if data is found
@@ -10284,7 +10255,7 @@ const getitemsalsearchdata = async (req, res) => {
       .input("Item_Our_Brand", sql.NVarChar, Item_Our_Brand)
       .input("status", sql.NVarChar, status)
       .input("type", sql.NVarChar, type)
-      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,@Item_variant, @Item_name,0,'','',@Item_short_name,0,0,0,0,'','','','','','','',@Item_Our_Brand, @status,'','','','',0,0,@type,'','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
+      .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,@Item_variant, @Item_name,0,'','',@Item_short_name,0,0,0,0,'','','','','','','',@Item_Our_Brand, @status,'','','','',0,0,@type,'','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
     // Send response
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); // 200 OK if data is found
@@ -11568,7 +11539,6 @@ const POdeletehdrData = async (req, res) => {
   }
 };
 
-
 const getItemCodeQuotation = async (req, res) => {
   const { Item_code } = req.body;
 
@@ -11582,8 +11552,7 @@ const getItemCodeQuotation = async (req, res) => {
       .input("mode", sql.NVarChar, "STPI")
       .input("Item_code", sql.NVarChar, Item_code)
       .query(`EXEC sp_item_brand_info @mode,'','', @Item_code,'','',0,'','','',0,0,0,
-          0,'','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL
-    ,NULL,NULL,NULL `);
+          0,'','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -11596,6 +11565,7 @@ const getItemCodeQuotation = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
+
 const addPurchaseOrderdetail = async (req, res) => {
   const { company_code, Entry_date, transaction_no, vendor_code, vendor_name, vendor_addr_1, vendor_addr_2, vendor_addr_3, vendor_addr_4, ShipTo_customer_name, ShipTo_customer_addr_1, ShipTo_customer_addr_2, ShipTo_customer_addr_3, ShipTo_customer_addr_4,
     ItemSNo, item_code, item_name, bill_qty, bill_rate, item_amt, weight, total_weight, tax_amount, hsn, contact_person, contact_number, ship_to_contact_number, ship_to_contact_person, state, country, ship_to_state, ship_to_country,
@@ -12057,8 +12027,6 @@ const ProudctUpdate = async (req, res) => {
 //   }
 // };
 
-
-
 const getItemCodeDcData = async (req, res) => {
   const { Item_code } = req.body;
 
@@ -12072,8 +12040,7 @@ const getItemCodeDcData = async (req, res) => {
       .input("mode", sql.NVarChar, "STIDC")
       .input("Item_code", sql.NVarChar, Item_code)
       .query(`EXEC sp_item_brand_info @mode,'','', @Item_code,'','',0,'','','',0,0,0,
-                  0,'','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL
-            ,NULL,NULL,NULL `);
+      0,'','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -12086,6 +12053,7 @@ const getItemCodeDcData = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
+
 
 const getDcSearchData = async (req, res) => {
   const { company_code, transaction_no, transaction_date, customer_name, ShipTo_customer_name } = req.body;
@@ -14520,7 +14488,6 @@ const EmployeeEditData = async (req, res) => {
   }
 };
 
-
 const updateitemData = async (req, res) => {
   const editedData = req.body.editedData;
 
@@ -14577,22 +14544,15 @@ const updateitemData = async (req, res) => {
         .input("MRP_Price", sql.Decimal(10, 2), toDecimalOrZero(updatedRow.MRP_Price))
         .input("discount_Percentage", sql.Decimal(5, 2), toDecimalOrZero(updatedRow.discount_Percentage))
         .input("item_group_code", sql.NVarChar, updatedRow.item_group_code || "")
+        .input("item_category", sql.NVarChar, updatedRow.item_category || "")
         .input("created_by", sql.NVarChar, updatedRow.created_by || "")
         .input("modified_by", sql.NVarChar, req.headers["Modified-By"] || "")
-        .input("tempstr1", sql.NVarChar, updatedRow.tempstr1 || "")
-        .input("tempstr2", sql.NVarChar, updatedRow.tempstr2 || "")
-        .input("tempstr3", sql.NVarChar, updatedRow.tempstr3 || "")
-        .input("tempstr4", sql.NVarChar, updatedRow.tempstr4 || "")
-        .input("datetime1", sql.NVarChar, updatedRow.datetime1 || null)
-        .input("datetime2", sql.NVarChar, updatedRow.datetime2 || null)
-        .input("datetime3", sql.NVarChar, updatedRow.datetime3 || null)
-        .input("datetime4", sql.NVarChar, updatedRow.datetime4 || null)
         .query(
           `EXEC sp_item_brand_info @mode, @company_code,@location_code, @Item_code, @Item_variant, @Item_name, @Item_wigh,
           @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
           @Item_std_purch_price, @Item_std_sales_price, @Item_stock_code, @Item_purch_tax_type, @Item_sales_tax_type,
           @Item_Costing_Method, @Item_stock_type, @hsn, @Item_Register_Brand, @Item_Our_Brand, @status,@item_images,'', @Item_other_purch_taxtype,@Item_other_sales_taxtype,@MRP_Price,@discount_Percentage,
-          '','',@item_group_code,0, 0, 0, 0, 0, 0, 0, 0, '', '', '',@created_by, @modified_by, @tempstr1, @tempstr2, @tempstr3, @tempstr4, @datetime1, @datetime2, @datetime3, @datetime4`
+          '','',@item_group_code,0, 0, 0, 0, 0, 0, 0, 0, '', '', '',@item_category,@created_by, @modified_by, '', '', '', '', '', '', '', ''`
         );
     }
 
@@ -14602,130 +14562,6 @@ const updateitemData = async (req, res) => {
     return res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-
-
-// const updateitemData = async (req, res) => {
-//   const { Item_code, Item_variant } = req.body; 
-//   const updatedData = req.body.updatedData; // Getting the body data
-
-//   let item_images = null;
-
-//   // If an image file is uploaded, capture the binary data
-//   if (req.file) {
-//     item_images = req.file.buffer;
-//   }
-
-//   // Logging the input data for debugging purposes
-//   console.log("Item_code:", Item_code);
-//   console.log("Item_variant:", Item_variant);
-//   console.log("updatedData:", updatedData);
-//   console.log("req.file:", req.file);
-
-//   // Check if the required data is available
-//   if (!Item_code || !Item_variant || !updatedData) {
-//     res.status(400).json("Invalid or empty input data.");
-//     return;
-//   }
-
-//   try {
-//     const pool = await connection.connectToDatabase();
-
-//     const updatedRow = updatedData; // Assuming 'updatedData' is a JSON object for one item
-
-//     // Run the update query using both `Item_code` and `Item_variant` for the WHERE condition
-//     await pool.request()
-//       .input("mode", sql.NVarChar, "U")
-//       .input("company_code", sql.NVarChar, req.headers['company_code'])  // From headers
-//       .input("Item_code", sql.VarChar, Item_code)  // First WHERE condition
-//       .input("Item_variant", sql.VarChar, Item_variant)  // Second WHERE condition
-//       .input("Item_name", sql.VarChar, updatedRow.Item_name)
-//       .input("Item_wigh", sql.Decimal(10, 2), updatedRow.Item_wigh)
-//       .input("Item_BaseUOM", sql.NVarChar, updatedRow.Item_BaseUOM)
-//       .input("Item_SecondaryUOM", sql.NVarChar, updatedRow.Item_SecondaryUOM)
-//       .input("Item_short_name", sql.NVarChar, updatedRow.Item_short_name)
-//       .input("Item_Last_salesRate_ExTax", sql.Decimal(12, 2), updatedRow.Item_Last_salesRate_ExTax)
-//       .input("Item_Last_salesRate_IncludingTax", sql.Decimal(12, 2), updatedRow.Item_Last_salesRate_IncludingTax)
-//       .input("Item_std_purch_price", sql.Decimal(12, 2), updatedRow.Item_std_purch_price)
-//       .input("Item_std_sales_price", sql.Decimal(12, 2), updatedRow.Item_std_sales_price)
-//       .input("Item_stock_code", sql.VarChar, updatedRow.Item_stock_code)
-//       .input("Item_purch_tax_type", sql.VarChar, updatedRow.Item_purch_tax_type)
-//       .input("Item_sales_tax_type", sql.VarChar, updatedRow.Item_sales_tax_type)
-//       .input("Item_Costing_Method", sql.VarChar, updatedRow.Item_Costing_Method)
-//       .input("Item_stock_type", sql.VarChar, updatedRow.Item_stock_type)
-//       .input("hsn", sql.VarChar, updatedRow.hsn)
-//       .input("Item_Register_Brand", sql.VarChar, updatedRow.Item_Register_Brand)
-//       .input("Item_Our_Brand", sql.VarChar, updatedRow.Item_Our_Brand)
-//       .input("status", sql.VarChar, updatedRow.status)
-//       .input("item_images", sql.VarBinary, item_images || null)  // Update item_images if uploaded, otherwise null
-//       .input("created_by", sql.NVarChar, updatedRow.created_by)
-//       .input("modified_by", sql.NVarChar, req.headers['modified-by'])
-//       .input("tempstr1", sql.NVarChar, updatedRow.tempstr1)
-//       .input("tempstr2", sql.NVarChar, updatedRow.tempstr2)
-//       .input("tempstr3", sql.NVarChar, updatedRow.tempstr3)
-//       .input("tempstr4", sql.NVarChar, updatedRow.tempstr4)
-//       .input("datetime1", sql.NVarChar, updatedRow.datetime1)
-//       .input("datetime2", sql.NVarChar, updatedRow.datetime2)
-//       .input("datetime3", sql.NVarChar, updatedRow.datetime3)
-//       .input("datetime4", sql.NVarChar, updatedRow.datetime4)
-//       .query(
-//         `EXEC sp_item_brand_info @mode, @company_code, @Item_code, @Item_variant, @Item_name, @Item_wigh,
-//         @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
-//         @Item_std_purch_price, @Item_std_sales_price, @Item_stock_code, @Item_purch_tax_type, @Item_sales_tax_type,
-//         @Item_Costing_Method, @Item_stock_type, @hsn, @Item_Register_Brand, @Item_Our_Brand, @status, @item_images,
-//         @created_by, @modified_by, @tempstr1, @tempstr2, @tempstr3, @tempstr4, @datetime1, @datetime2, @datetime3, @datetime4`
-//       );
-
-//     res.status(200).json("Updated data successfully");
-//   } catch (error) {
-//     console.error("Error updating data:", error);
-//     res.status(500).json({ message: err.message || 'Internal Server Error' });
-//   } finally {
-//     connection.closeDatabaseConnection();
-//   }
-// };
-
-// const updateitemData = async (req, res) => {
-//   const { Item_code, Item_variant, Item_name } = req.body;
-
-//   if (!Item_code || !Item_variant ) {
-//     return res.status(400).json("Invalid or empty input data.");
-//   }
-
-//   let item_images = null;
-//   if (req.file) {
-//     item_images = req.file.buffer;
-//   }
-
-//   console.log("Item_code:", Item_code);
-//   console.log("Item_variant:", Item_variant);
-//   console.log("Item_name:", Item_name);
-//   console.log("req.file:", req.file);
-
-//   try {
-//     const pool = await connection.connectToDatabase();
-
-//     await pool.request()
-//       .input("mode", sql.NVarChar, "U")
-//       .input("Item_code", sql.VarChar, Item_code)
-//       .input("Item_variant", sql.VarChar, Item_variant)
-//       .input("Item_name", sql.VarChar, Item_name)
-//       .input("item_images", sql.VarBinary, item_images || null)
-//       .query(
-//         `EXEC sp_item_brand_info @mode, '', @Item_code, @Item_variant, @Item_name, 0,
-//         '', '', '', 0, 0,
-//         0,0, '', '', '',
-//         '', '', '', '', '', '', @item_images,
-//         '', '', '', '', '', '', '', '', '', ''`
-//       );
-
-//     res.status(200).json("Updated data successfully");
-//   } catch (error) {
-//     console.error("Error updating data:", error);
-//     res.status(500).json({ message: err.message || 'Internal Server Error' });
-//   } finally {
-//     connection.closeDatabaseConnection();
-//   }
-// };
 
 const getallEmployeePopUp = async (req, res) => {
   const { employee_no, employee_name, desgination, employee_type, company_code } = req.body;
@@ -15512,8 +15348,7 @@ const UpdateItemImage = async (req, res) => {
       .input("item_code", sql.NVarChar, item_code)
       .input("item_images", sql.VarBinary, item_images)
       .query(`EXEC sp_item_brand_info  'IIU','','', @item_code,'','',0,'','','',0,0,0,
-                           0,'','','','','','','','','',@item_images,'','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL
-						   ,NULL,NULL,NULL`);
+      0,'','','','','','','','','',@item_images,'','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     // Return success response
     if (result.rowsAffected && result.rowsAffected[0] > 0) {
@@ -15854,6 +15689,7 @@ const ItemUpdate = async (req, res) => {
     created_by,
     modified_by,
     item_group_code,
+    item_category
   } = req.body;
 
   try {
@@ -15905,6 +15741,7 @@ const ItemUpdate = async (req, res) => {
       .input("MRP_price", sql.Decimal(10, 2), toDecimalOrZero(MRP_price))
       .input("discount_Percentage", sql.Decimal(5, 2), toDecimalOrZero(discount_Percentage))
       .input("item_group_code", sql.NVarChar, item_group_code || "")
+      .input("item_category", sql.NVarChar, item_category || "")
       .input("created_by", sql.NVarChar, created_by || "")
       .input("modified_by", sql.NVarChar, modified_by || "")
       .query(
@@ -15912,7 +15749,7 @@ const ItemUpdate = async (req, res) => {
         @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
         @Item_std_purch_price, @Item_std_sales_price, @Item_stock_code, @Item_purch_tax_type, @Item_sales_tax_type,
         @Item_Costing_Method, @Item_stock_type, @hsn, @Item_Register_Brand, @Item_Our_Brand, @status,@item_images,'',@Item_other_purch_taxtype,@Item_other_sales_taxtype,@MRP_price,@discount_Percentage,
-        '','',@item_group_code,0, 0, 0, 0, 0, 0, 0, 0, '', '', '',@created_by, @modified_by, NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`
+        '','',@item_group_code,0, 0, 0, 0, 0, 0, 0, 0, '', '', '',@item_category,@created_by, @modified_by, NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`
       );
 
     return res.status(200).json({
@@ -21712,6 +21549,7 @@ const Quotation = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
+
 const getItemCodeSalesDataQuote = async (req, res) => {
   const { company_code, location_code, Item_code } = req.body;
   try {
@@ -21724,9 +21562,8 @@ const getItemCodeSalesDataQuote = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
-      .query(`EXEC sp_item_brand_info 'STIICQ',@company_code,@location_code,@Item_code,'','',0,'','','',0,0,0,
-                    0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL
-              ,NULL,NULL`);
+      .query(`EXEC sp_item_brand_info'STIICQ',@company_code,@location_code,@Item_code,'','',0,'','','',0,0,0,
+      0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
     // Send response
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); // 200 OK if data is found
@@ -21738,7 +21575,6 @@ const getItemCodeSalesDataQuote = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
-
 
 // Code Added By Harish 23/12/24
 
@@ -22226,8 +22062,7 @@ const getItemCodeOtherSalesData = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
       .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,'','',0,'','','',0,0,0,
-      0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL
-,NULL,NULL`);
+      0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
     // Send response
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); // 200 OK if data is found
@@ -22239,7 +22074,6 @@ const getItemCodeOtherSalesData = async (req, res) => {
     res.status(500).json({ message: err.message || 'Internal Server Error' });
   }
 };
-
 
 
 const ProductCodeDetailOther = async (req, res) => {
@@ -23380,7 +23214,7 @@ const getItemCode = async (req, res) => {
       .input("mode", sql.NVarChar, "OI")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [sp_item_brand_info] @mode,@company_code,@location_code,'','','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+      .query(`EXEC [sp_item_brand_info] @mode,@company_code,@location_code,'','','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset);
@@ -25192,8 +25026,7 @@ const getitemcodevariant = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .query(`EXEC sp_item_brand_info @mode,@company_code,@location_code,@Item_code,@Item_variant,'',0,'','','',0,0,0,
-                           0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL
-						   ,NULL,NULL,NULL,NULL`);
+      0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); // 200 OK if data is found
     }
@@ -28886,7 +28719,7 @@ const getSalesItemCode = async (req, res) => {
       .input("mode", sql.NVarChar, "SI")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [sp_item_brand_info] @mode,@company_code,@location_code,'','','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+      .query(`EXEC [sp_item_brand_info] @mode,@company_code,@location_code,'','','',0,'','','',0,0,0,0,'','','','','','','','','','','','','',0,0,'','','',0, 0, 0, 0, 0, 0, 0, 0, '', '', '','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset);
     } else {
