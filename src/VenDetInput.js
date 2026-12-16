@@ -37,10 +37,7 @@ function VenDetInput({ }) {
   const [vendor_broker_code, setvendor_broker_code] = useState("");
   const [vendor_weekday_code, setvendor_weekday_code] = useState("");
   const [loading, setLoading] = useState(false);
-  /*const [created_by, setCreated_by] = useState("");
-  const [created_date, setCreated_date] = useState("");
-  const [modfied_by, setModified_by] = useState("");
-  const [modfied_date, setModified_date] = useState("");*/
+
   const [selectedRows, setSelectedRows] = useState([]);
   const [vendorcodedrop, setvendorcodedrop] = useState([]);
   const [SMcodedrop, setsmcodedrop] = useState([]);
@@ -87,6 +84,7 @@ function VenDetInput({ }) {
   const OfficeT = useRef(null);
   const Email = useRef(null);
   const Contact = useRef(null);
+  const VendorGroupCode = useRef(null);
   const [hasValueChanged, setHasValueChanged] = useState(false);
   const modified_by = sessionStorage.getItem("selectedUserCode");
   const [isUpdated, setIsUpdated] = useState(false);
@@ -96,7 +94,9 @@ function VenDetInput({ }) {
   const location = useLocation();
   const { mode, selectedRow } = location.state || {};
 
-  console.log(selectedRow);
+  const [vendorGroupCode, setVendorGroupCode] = useState("");
+  const [selectedVendorGroupCode, setSelectedVendorGroupCode] = useState("");
+  const [vendorGroupCodeDrop, setVendorGroupCodeDrop] = useState([]);
 
   const clearInputFields = () => {
     setvendor_code("");
@@ -130,6 +130,8 @@ function VenDetInput({ }) {
     setselectedOffice('');
     setStatus('');
     setPanno('');
+    setVendorGroupCode('');
+    setSelectedVendorGroupCode('');
   };
 
   useEffect(() => {
@@ -158,6 +160,7 @@ function VenDetInput({ }) {
       setkeyfield(selectedRow.keyfield || "");
       setStatus(selectedRow.status || "");
       setPanno(selectedRow.panno || "");
+      setVendorGroupCode(selectedRow.vendor_group_code || "");
       setSelectedCity({
         label: selectedRow.vendor_area_code,
         value: selectedRow.vendor_area_code,
@@ -189,6 +192,10 @@ function VenDetInput({ }) {
       setselectedOffice({
         label: selectedRow.office_type,
         value: selectedRow.office_type,
+      });
+      setSelectedVendorGroupCode({
+        label: selectedRow.vendor_group_code,
+        value: selectedRow.vendor_group_code,
       });
 
     } else if (mode === "create") {
@@ -239,8 +246,6 @@ function VenDetInput({ }) {
       .then((data) => data.json())
       .then((val) => setbrcodedrop(val));
   }, []);
-
-
 
   useEffect(() => {
     const company_code = sessionStorage.getItem('selectedCompanyCode');
@@ -303,6 +308,21 @@ function VenDetInput({ }) {
       .catch((error) => console.error('Error fetching data:', error));
   }, []);
 
+  useEffect(() => {
+    const company_code = sessionStorage.getItem('selectedCompanyCode');
+
+    fetch(`${config.apiBaseUrl}/VendorGroupCode`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ company_code })
+    })
+      .then((data) => data.json())
+      .then((val) => setVendorGroupCodeDrop(val))
+      .catch((error) => console.error('Error fetching data:', error));
+  }, []);
+
   const filteredOptionCode = vendorcodedrop.map((option) => ({
     value: option.vendor_code,
     label: `${option.vendor_code} - ${option.vendor_name}`,
@@ -339,6 +359,11 @@ function VenDetInput({ }) {
   }));
 
   const filteredOptionOffice = officedrop.map((option) => ({
+    value: option.attributedetails_name,
+    label: option.attributedetails_name,
+  }));
+
+  const filteredOptionVendorGroupCode = vendorGroupCodeDrop.map((option) => ({
     value: option.attributedetails_name,
     label: option.attributedetails_name,
   }));
@@ -383,18 +408,19 @@ function VenDetInput({ }) {
     setOfficeType(selectedOffice ? selectedOffice.value : '');
   };
 
-  const handleNavigateToForm = () => {
-    navigate("/AddVendorHeader", { selectedRows }); // Pass selectedRows as props to the Input component
+  const handleChangeVendorGroupCode = (selectedVendorGroupCode) => {
+    setSelectedVendorGroupCode(selectedVendorGroupCode);
+    setVendorGroupCode(selectedVendorGroupCode ? selectedVendorGroupCode.value : '');
   };
 
   const handleNavigate = () => {
-  navigate("/Vendor", {
-    state: {
-      preservedRowData: location.state?.preservedRowData,
-      preservedInputs: location.state?.preservedInputs
-    }
-  });
-};
+    navigate("/Vendor", {
+      state: {
+        preservedRowData: location.state?.preservedRowData,
+        preservedInputs: location.state?.preservedInputs
+      }
+    });
+  };
 
   const handleInsert = async () => {
     if (
@@ -405,9 +431,10 @@ function VenDetInput({ }) {
       !vendor_email_id ||
       !vendor_credit_limit ||
       !vendor_country_code ||
-      !vendor_state_code
+      !vendor_state_code 
     ) {
       setError(" ");
+      toast.warning("Error: Missing required fields.");
       return;
     }
 
@@ -446,6 +473,7 @@ function VenDetInput({ }) {
           vendor_weekday_code,
           contact_person,
           office_type,
+          vendor_group_code: vendorGroupCode,
           created_by: sessionStorage.getItem('selectedUserCode')
         }),
       });
@@ -518,6 +546,7 @@ function VenDetInput({ }) {
           keyfield,
           status,
           panno,
+          vendor_group_code: vendorGroupCode,
           modified_by: sessionStorage.getItem('selectedUserCode')
         }),
       });
@@ -616,22 +645,23 @@ function VenDetInput({ }) {
                     </div>
 
                     <div className="input-group" title="Select the Code">
-                
+
                       <Select
                         id="venco"
                         value={selectedCode}
                         onChange={handleChangeCode}
                         options={filteredOptionCode}
                         className="exp-input-field position-relative"
+                        classNamePrefix="react-select"
                         placeholder=""
                         maxLength={18}
                         ref={code}
                         onKeyDown={(e) => handleKeyDown(e, Address1, code)}
-                      /><button onClick={handleClickOpen} class="vendorhdrcode position-absolute me-5 pt-2" required title="Add Header"><i class="fa-solid fa-plus"></i></button>
-                    
+                      /><button onClick={handleClickOpen} class="atthdrcode position-absolute me-5 pt-2" required title="Add Header"><i class="fa-solid fa-plus"></i></button>
+
+                    </div>
                   </div>
-                </div>     
-                 </div>
+                </div>
 
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
@@ -670,7 +700,7 @@ function VenDetInput({ }) {
                       maxLength={250}
                       ref={Address2}
                       onKeyDown={(e) => handleKeyDown(e, Address3, Address2)}
-                    /> 
+                    />
                   </div>
                 </div>
 
@@ -722,19 +752,20 @@ function VenDetInput({ }) {
                         City<span className="text-danger">*</span>
                       </label></div>
                     </div>
-                    <div title="Select the City">  
-                    <Select
-                      id="city"
-                      value={selectedCity}
-                      onChange={handleChangeCity}
-                      options={filteredOptionCity}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={City}
-                      onKeyDown={(e) => handleKeyDown(e, State, City)}
-                    />
+                    <div title="Select the City">
+                      <Select
+                        id="city"
+                        value={selectedCity}
+                        onChange={handleChangeCity}
+                        options={filteredOptionCity}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={City}
+                        onKeyDown={(e) => handleKeyDown(e, State, City)}
+                      />
+                    </div>
                   </div>
-                </div>     
                 </div>
 
                 <div className="col-md-3 form-group mb-2">
@@ -745,19 +776,20 @@ function VenDetInput({ }) {
                         State<span className="text-danger">*</span>
                       </label></div>
                     </div>
-                   <div title="Select the State">       
-                    <Select
-                      id="state"
-                      value={selectedState}
-                      onChange={handleChangeState}
-                      options={filteredOptionState}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={State}
-                      onKeyDown={(e) => handleKeyDown(e, Country, State)}
-                    />
-                  </div>
-                </div>  </div>
+                    <div title="Select the State">
+                      <Select
+                        id="state"
+                        value={selectedState}
+                        onChange={handleChangeState}
+                        options={filteredOptionState}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={State}
+                        onKeyDown={(e) => handleKeyDown(e, Country, State)}
+                      />
+                    </div>
+                  </div>  </div>
 
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
@@ -767,19 +799,20 @@ function VenDetInput({ }) {
                       </label>
                       </div>
                     </div>
-                    <div title="Select the Country">    
-                    <Select
-                      id="country"
-                      value={selectedCountry}
-                      onChange={handleChangeCountry}
-                      options={filteredOptionCountry}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={Country}
-                      onKeyDown={(e) => handleKeyDown(e, Imex, Country)}
-                    />
-                  </div>
-                </div>  </div>
+                    <div title="Select the Country">
+                      <Select
+                        id="country"
+                        value={selectedCountry}
+                        onChange={handleChangeCountry}
+                        options={filteredOptionCountry}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={Country}
+                        onKeyDown={(e) => handleKeyDown(e, Imex, Country)}
+                      />
+                    </div>
+                  </div>  </div>
 
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
@@ -840,23 +873,37 @@ function VenDetInput({ }) {
                   </div>
                 </div>
                 <div className="col-md-3 form-group mb-2">
-                  <div class="exp-form-floating">
-                    <div class="d-flex justify-content-start">
-                      <div><label for="rid" className={`${error && !vendor_mobile_no ? 'text-danger' : ''}`}>
-                        Mobile No<span className="text-danger">*</span>
-                      </label></div>
-                    </div><input
+                  <div className="exp-form-floating">
+                    <div className="d-flex justify-content-start">
+                      <div>
+                        <label
+                          htmlFor="mobno"
+                          className={`${error && !vendor_mobile_no ? 'text-danger' : ''}`}
+                        >
+                          Mobile No<span className="text-danger">*</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <input
                       id="mobno"
-                      class="exp-input-field form-control"
-                      type="number"
+                      className="exp-input-field form-control"
+                      type="tel"
                       placeholder=""
-                      required title="Please enter the mobile number"
+                      required
+                      title="Please enter a mobile number with a maximum of 15 digits"
                       value={vendor_mobile_no}
-                      onChange={(e) => setvendor_mobile_no(e.target.value)}
-                      maxLength={20}
+                      onChange={(e) => {
+                        const value = e.target.value;
+
+                        if (/^\+?\d{0,15}$/.test(value)) {
+                          setvendor_mobile_no(value);
+                        }
+                      }}
+                      maxLength={16}
                       ref={Mobile}
                       onKeyDown={(e) => handleKeyDown(e, FaxNo, Mobile)}
-                    />            
+                    />
                   </div>
                 </div>
                 <div className="col-md-3 form-group mb-2">
@@ -896,27 +943,43 @@ function VenDetInput({ }) {
                       maxLength={250}
                       ref={Email}
                       onKeyDown={(e) => handleKeyDown(e, Credit, Email)}
-                    />            
+                    />
                   </div>
                 </div>
                 <div className="col-md-3 form-group mb-2">
-                  <div class="exp-form-floating">
-                    <div class="d-flex justify-content-start">
-                      <div><label for="rid" className={`${error && !vendor_credit_limit ? 'text-danger' : ''}`}>
-                        Credit Limit<span className="text-danger">*</span>
-                      </label></div>
-                    </div><input
+                  <div className="exp-form-floating">
+                    <div className="d-flex justify-content-start">
+                      <div>
+                        <label
+                          htmlFor="vencre"
+                          className={`${error && (vendor_credit_limit === '' || vendor_credit_limit === null) ? 'text-danger' : ''}`}
+                        >
+                          Credit Limit<span className="text-danger">*</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <input
                       id="vencre"
-                      class="exp-input-field form-control"
+                      className="exp-input-field form-control"
                       type="number"
                       placeholder=""
-                      required title="Please enter the credit limit"
+                      required
+                      title="Please enter the credit limit"
                       value={vendor_credit_limit}
-                      onChange={(e) => setvendor_credit_limit(e.target.value)}
-                      maxLength={18}
+                      onChange={(e) => {
+                        const value = e.target.value;
+
+                        if (value === '' || /^\d{0,11}(\.\d{0,3})?$/.test(value)) {
+                          setvendor_credit_limit(value);
+                        }
+                      }}
+                      min="0"
+                      max="99999999999.999"
+                      step="0.001"
                       ref={Credit}
                       onKeyDown={(e) => handleKeyDown(e, TRansport, Credit)}
-                    />           
+                    />
                   </div>
                 </div>
                 <div className="col-md-3 form-group mb-2">
@@ -924,62 +987,65 @@ function VenDetInput({ }) {
                     <label for="ventrans" class="exp-form-labels">
                       Transport Code
                     </label>
-                    <div title="Select the Transport Code">        
+                    <div title="Select the Transport Code">
 
-                    <Select
-                      id="ventrans"
-                      value={selectedTransport}
-                      onChange={handleChangeTransport}
-                      options={filteredOptionTransaction}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={TRansport}
-                      onKeyDown={(e) => handleKeyDown(e, Sales, TRansport)}
-                    />
+                      <Select
+                        id="ventrans"
+                        value={selectedTransport}
+                        onChange={handleChangeTransport}
+                        options={filteredOptionTransaction}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={TRansport}
+                        onKeyDown={(e) => handleKeyDown(e, Sales, TRansport)}
+                      />
 
-                  </div>
-                </div>    </div>
+                    </div>
+                  </div>    </div>
 
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
                     <label for="vensales" class="exp-form-labels">
                       Salesman Code
                     </label>
- <div title="Select the Salesman Code">    
-                    <Select
-                      id="vensales"
-                      value={selectedSales}
-                      onChange={handleChangeSales}
-                      options={filteredOptionSales}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={Sales}
-                      onKeyDown={(e) => handleKeyDown(e, Broker, Sales)}
-                    />
+                    <div title="Select the Salesman Code">
+                      <Select
+                        id="vensales"
+                        value={selectedSales}
+                        onChange={handleChangeSales}
+                        options={filteredOptionSales}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={Sales}
+                        onKeyDown={(e) => handleKeyDown(e, Broker, Sales)}
+                      />
 
-                  </div>
-                </div> </div>
+                    </div>
+                  </div> </div>
 
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
                     <label for="venbro" class="exp-form-labels">
                       Broker Code
                     </label>
-                    <div title="Select the Broker Code">   
+                    <div title="Select the Broker Code">
 
-                    <Select
-                      id="venbro"
-                      value={selectedBroker}
-                      onChange={handleChangeBroker}
-                      options={filteredOptionBroker}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={Broker}
-                      onKeyDown={(e) => handleKeyDown(e, Week, Broker)}
-                    />
+                      <Select
+                        id="venbro"
+                        value={selectedBroker}
+                        onChange={handleChangeBroker}
+                        options={filteredOptionBroker}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={Broker}
+                        onKeyDown={(e) => handleKeyDown(e, Week, Broker)}
+                      />
 
-                  </div>
-                </div>  </div>
+                    </div>
+                  </div>  </div>
 
                 <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
@@ -1005,23 +1071,24 @@ function VenDetInput({ }) {
                     <label for="ventrans" class="exp-form-labels">
                       Office Type
                     </label>
-                     <div title="Select the Office Type "> 
-                    <Select
-                    
-                      id="officeType"
-                      value={selectedOffice}
-                      onChange={handleChangeOffice}
-                      options={filteredOptionOffice}
-                      className="exp-input-field"
-                      placeholder=""
-                      ref={OfficeT}
-                      onKeyDown={(e) => handleKeyDown(e, Contact, OfficeT)}
-                    />
+                    <div title="Select the Office Type ">
+                      <Select
 
+                        id="officeType"
+                        value={selectedOffice}
+                        onChange={handleChangeOffice}
+                        options={filteredOptionOffice}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={OfficeT}
+                        onKeyDown={(e) => handleKeyDown(e, Contact, OfficeT)}
+                      />
+
+                    </div>
                   </div>
                 </div>
-                  </div>
-                  <div className="col-md-3 form-group mb-2">
+                <div className="col-md-3 form-group mb-2">
                   <div class="exp-form-floating">
                     <label for="ventrans" class="exp-form-labels">
                       Contact Person
@@ -1033,60 +1100,39 @@ function VenDetInput({ }) {
                       className="exp-input-field form-control"
                       placeholder=""
                       ref={Contact}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          if (mode === "create") {
-                            handleInsert();
-                          } else {
-                            handleUpdate();
-                          }
-                        }
-                      }}
+                      onKeyDown={(e) => handleKeyDown(e, VendorGroupCode, Contact)}
                     />
 
                   </div>
-                </div> 
-                {/* <div className="col-md-3 form-group  mb-2">
-        {mode === "create" ? (
-                <div class="exp-form-floating">
-                  <div class="d-flex justify-content-start">
-                    <div>
-                      <label for="state" class="exp-form-labels">
-                        Created By
-                      </label>
+                </div>
+                <div className="col-md-3 form-group mb-2">
+                  <div class="exp-form-floating">
+                    <label for="ventrans">
+                      Vendor Group Code
+                    </label>
+                    <div title="Select the Office Type ">
+                      <Select
+                        id="officeType"
+                        value={selectedVendorGroupCode}
+                        onChange={handleChangeVendorGroupCode}
+                        options={filteredOptionVendorGroupCode}
+                        className="exp-input-field"
+                        classNamePrefix="react-select"
+                        placeholder=""
+                        ref={VendorGroupCode}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            if (mode === "create") {
+                              handleInsert();
+                            } else {
+                              handleUpdate();
+                            }
+                          }
+                        }}
+                      />
                     </div>
                   </div>
-                  <input
-                    id="emailid"
-                    class="exp-input-field form-control"
-                    type="text"
-                    placeholder=""
-                    required
-                    title="Please enter the email ID"
-                    value={created_by}
-                  />
                 </div>
-                ) : (
-            <div class="exp-form-floating">
-                  <div class="d-flex justify-content-start">
-                    <div>
-                      <label for="state" class="exp-form-labels">
-                        Modified By
-                      </label>
-                    </div>
-                  </div>
-                  <input
-                    id="emailid"
-                    class="exp-input-field form-control"
-                    type="text"
-                    placeholder=""
-                    required
-                    title="Please enter the email ID"
-                    value={modified_by}
-                  />
-                </div>
-                )}
-          </div> */}
                 <div class="col-md-3 form-group ">
                   {mode === "create" ? (
                     <button onClick={handleInsert} className="mt-4" title="Save">
@@ -1101,13 +1147,10 @@ function VenDetInput({ }) {
                 </div>
               </div>
 
-
-
             </div>
           </div>
         </div>
       </div>
-
     </div>
   );
 }

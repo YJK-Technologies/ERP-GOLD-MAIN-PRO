@@ -1807,8 +1807,6 @@ const UnplannedIssued = () => {
               rowData={rowData}
               defaultColDef={{ editable: true, resizable: true }}
               onCellValueChanged={handleCellValueChanged}
-              headerHeight={28}
-              rowHeight={25}
             />
           </div>
         </div>
