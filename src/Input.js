@@ -11,7 +11,7 @@ import LoadingScreen from "./Loading";
 
 const config = require("./Apiconfig");
 
-function Input({}) {
+function Input({ }) {
   const [company_no, setCompany_no] = useState("");
   const [company_name, setCompany_name] = useState("");
   const [short_name, setShort_name] = useState("");
@@ -392,8 +392,7 @@ function Input({}) {
       !email_id ||
       !status ||
       !contact_no ||
-      !location_no ||
-      !company_description
+      !location_no
     ) {
       setError(" ");
       toast.warning("Error: Missing required fields");
@@ -515,8 +514,7 @@ function Input({}) {
       !email_id ||
       !status ||
       !contact_no ||
-      !location_no ||
-      !company_description
+      !location_no
     ) {
       setError(" ");
       toast.warning("Error: Missing required fields");
@@ -1109,7 +1107,7 @@ function Input({}) {
                     </div>
                   </div>
                 </div>
-                  <div className="col-md-3  form-group">
+                <div className="col-md-3  form-group">
                   <div class="exp-form-floating">
                     <label for="cusgstno" class="exp-form-labels">
                       Company Description
