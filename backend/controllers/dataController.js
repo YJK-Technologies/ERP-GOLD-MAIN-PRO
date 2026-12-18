@@ -29906,6 +29906,25 @@ const getCodeGenerate = async (req, res) => {
 };
 //Code Ended By Pavun On 01-12-2026
 
+//Code Added By Pavun on 18-12-2026
+const getCodeGeneration = async (req, res) => {
+  const { company_code, Screen_Type } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("Screen_Type", sql.NVarChar, Screen_Type)
+      .query("EXEC sp_numberseries 'CG',@company_code,@Screen_Type,'','',0,0,0,'','','','','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,''");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in get Code Generation:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By Pavun on 18-12-2026
+
 module.exports = {
   login,
   forgetPassword,
@@ -30871,6 +30890,7 @@ module.exports = {
   getCategoryData,
   getCustomerGroupCode,
   getItemGroupCode,
-  getCodeGenerate
+  getCodeGenerate,
+  getCodeGeneration
 
 };

@@ -1666,7 +1666,6 @@ function TaxInvoice() {
         }
     };
 
-
     const handleUpdateButtonClick = async () => {
         if (!new_running_no || !bill_date || !payType || !salesType) {
             setError(" ");
@@ -1694,28 +1693,6 @@ function TaxInvoice() {
                 acc[row.fieldName] = row.shipTo;
                 return acc;
             }, {});
-
-            // const customer_code = headerRowData[0].billTo;
-            // const billTo_customer_name = headerRowData[1].billTo;
-            // const billTo_customer_addr_1 = headerRowData[2].billTo;
-            // const billTo_customer_addr_2 = headerRowData[3].billTo;
-            // const billTo_customer_addr_3 = headerRowData[4].billTo;
-            // const billTo_customer_addr_4 = headerRowData[5].billTo;
-            // const billTo_customer_state = headerRowData[6].billTo;
-            // const billTo_customer_country = headerRowData[7].billTo;
-            // const billTo_customer_mobile_no = headerRowData[8].billTo;
-            // const billTo_contact_person = headerRowData[9].billTo;
-
-            // const shipTo_customer_code = headerRowData[0].shipTo;
-            // const shipTo_customer_name = headerRowData[1].shipTo;
-            // const shipTo_customer_addr_1 = headerRowData[2].shipTo;
-            // const shipTo_customer_addr_2 = headerRowData[3].shipTo;
-            // const shipTo_customer_addr_3 = headerRowData[4].shipTo;
-            // const shipTo_customer_addr_4 = headerRowData[5].shipTo;
-            // const shipTo_customer_state = headerRowData[6].shipTo;
-            // const shipTo_customer_country = headerRowData[7].shipTo;
-            // const shipTo_customer_mobile_no = headerRowData[8].shipTo;
-            // const shipTo_contact_person = headerRowData[9].shipTo;
 
             const Header = {
                 company_code: sessionStorage.getItem('selectedCompanyCode'),
@@ -1800,102 +1777,6 @@ function TaxInvoice() {
         }
 
     };
-
-    //CODE TO SAVE TAX INVOICE DETAILS
-    // const UpdTaxInvoiceDetails = async (bill_no) => {
-    //     try {
-
-    //         for (const row of rowData) {
-    //             const Details = {
-    //                 company_code: sessionStorage.getItem('selectedCompanyCode'),
-    //                 created_by: sessionStorage.getItem('selectedUserCode'),
-    //                 customer_code: headerRowData[0].billTo,
-    //                 bill_no: bill_no,
-    //                 sales_type: salesType,
-    //                 bill_date: bill_date,
-    //                 pay_type: payType,
-    //                 bill_date: bill_date,
-    //                 SNo: row.serialNumber,
-    //                 code: row.productItemCode,
-    //                 name: row.productItemName,
-    //                 Description: row.productDescription,
-    //                 bill_qty: row.qty,
-    //                 bill_rate: row.totalAmount,
-    //                 unit_price: row.unitPrice,
-    //                 tax_amt: row.taxAmount,
-    //                 hsn_code: row.HSNCode,
-    //                 type: row.type
-    //             };
-
-    //             const response = await fetch(`${config.apiBaseUrl}/addTaxInvoicedetail_list`, {
-    //                 method: "POST",
-    //                 headers: {
-    //                     "Content-Type": "application/json",
-    //                 },
-    //                 body: JSON.stringify(Details),
-    //             });
-
-    //             if (response.ok) {
-    //                 console.log("Tax Invoice Detail Data inserted successfully");
-    //             } else {
-    //                 const errorResponse = await response.json();
-    //                 console.error(errorResponse.message); // Log error message
-    //                 toast.error(errorResponse.message);
-    //             }
-    //         }
-    //     } catch (error) {
-    //         console.error("Error inserting data:", error);
-    //     }
-    // };
-
-
-    // const UpdTaxDetails = async (bill_no) => {
-    //     try {
-    //         for (const row of rowData) {
-    //             const matchingTaxRows = rowDataTax.filter(taxRow => taxRow.Item_code === row.productItemCode);
-
-    //             for (const taxRow of matchingTaxRows) {
-    //                 const Details = {
-    //                     company_code: sessionStorage.getItem("selectedCompanyCode"),
-    //                     item_code: row.productItemCode,
-    //                     item_name: row.productItemName,
-    //                     pay_type: payType,
-    //                     bill_date: bill_date,
-    //                     bill_no: bill_no,
-    //                     ItemSNo: taxRow.ItemSNO,
-    //                     TaxSNo: taxRow.TaxSNO,
-    //                     tax_type: row.taxType,
-    //                     tax_name_details: taxRow.taxDetail,
-    //                     tax_amt: taxRow.TaxAmount,
-    //                     tax_per: taxRow.TaxPercentage,
-    //                     created_by: sessionStorage.getItem('selectedUserCode')
-    //                 };
-
-    //                 const response = await fetch(`${config.apiBaseUrl}/addTaxInvoiceTaxdetail`, {
-    //                     method: "POST",
-    //                     headers: {
-    //                         "Content-Type": "application/json",
-    //                     },
-    //                     body: JSON.stringify(Details),
-    //                 });
-
-    //                 if (response.ok) {
-    //                     console.log("Tax Invoice Detail Data inserted successfully");
-    //                 } else if (response.status === 400) {
-    //                     const errorResponse = await response.json();
-    //                     console.error(errorResponse.error);
-    //                     toast.warning(errorResponse.message);
-    //                 } else {
-    //                     console.error("Failed to insert data for row");
-    //                 }
-    //             }
-    //         }
-    //     } catch (error) {
-    //         console.error("Error inserting data:", error);
-    //         toast.error('Error inserting data: ' + error.message);
-    //     }
-    // };
-
 
     const PrintHeaderData = async () => {
         try {
