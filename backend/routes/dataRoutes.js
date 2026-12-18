@@ -987,6 +987,7 @@ router.post("/getCategoryData", dataController.getCategoryData);
 router.post("/CustomerGroupCode", dataController.getCustomerGroupCode);
 router.post("/ItemGroupCode", dataController.getItemGroupCode);
 router.post("/getCodeGenerate", dataController.getCodeGenerate);
+router.post("/getCodeGeneration", dataController.getCodeGeneration);
 
 module.exports = router;
      

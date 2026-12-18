@@ -2,17 +2,16 @@ import React, { useState, useEffect, useRef } from "react";
 import "./input.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { useLocation } from "react-router-dom";
-import Select from 'react-select'
+import Select from "react-select";
 import { useNavigate } from "react-router-dom";
-import 'react-toastify/dist/ReactToastify.css';
-import LoadingScreen from './Loading';
-import { ToastContainer, toast } from 'react-toastify';
+import "react-toastify/dist/ReactToastify.css";
+import LoadingScreen from "./Loading";
+import { ToastContainer, toast } from "react-toastify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import DefaultProductImage from "./DefaultIMG/User.png";
 
-
-const config = require('./Apiconfig');
+const config = require("./Apiconfig");
 
 function UserInput({ }) {
   const [user_code, setUser_code] = useState("");
@@ -26,10 +25,10 @@ function UserInput({ }) {
   const [email_id, setEmail_id] = useState("");
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState('');
-  const [selectedRole, setSelectedRole] = useState('');
-  const [selectedLog, setSelectedLog] = useState('');
-  const [selectedGender, setSelectedGender] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [selectedRole, setSelectedRole] = useState("");
+  const [selectedLog, setSelectedLog] = useState("");
+  const [selectedGender, setSelectedGender] = useState("");
   const [selectedRows, setSelectedRows] = useState([]);
   const [statusdrop, setStatusdrop] = useState([]);
   const [roleDrop, setRoleDrop] = useState([]);
@@ -54,7 +53,7 @@ function UserInput({ }) {
   const [hasValueChanged, setHasValueChanged] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const created_by = sessionStorage.getItem('selectedUserCode')
+  const created_by = sessionStorage.getItem("selectedUserCode");
   const modified_by = sessionStorage.getItem("selectedUserCode");
 
   const [UserCodeNameDrop, setUserCodeNameDrop] = useState([]);
@@ -69,10 +68,10 @@ function UserInput({ }) {
   const mode = locationState.mode || "create";
   const selectedRow = locationState.selectedRow || null;
   const userCode = location.state?.user_code;
-  const company_code = sessionStorage.getItem('selectedCompanyCode');
+  const company_code = sessionStorage.getItem("selectedCompanyCode");
+  const [isAutoCode, setIsAutoCode] = useState(false);
 
-
-    const filteredOptionRole = Array.isArray(roleDrop)
+  const filteredOptionRole = Array.isArray(roleDrop)
     ? roleDrop.map((option) => ({
       value: option.role_id,
       label: `${option.role_id} - ${option.role_name}`,
@@ -84,6 +83,44 @@ function UserInput({ }) {
       clearInputFields();
     }
   }, []);
+
+  // Code generation mode fetch (only for non-update mode)
+  useEffect(() => {
+    if (mode === "update") {
+      setIsAutoCode(false);
+      return;
+    }
+
+    const activeCompanyCode = sessionStorage.getItem("selectedCompanyCode");
+    if (!activeCompanyCode) return;
+
+    fetch(`${config.apiBaseUrl}/getCodeGeneration`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        company_code: activeCompanyCode,
+        Screen_Type: "User Code", // Unga DB-la irukkura exact Screen_Type podunga
+      }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const isAuto = data[0]?.code_generation === "Auto";
+          setIsAutoCode(isAuto);
+          if (isAuto) {
+            setUser_code("");
+          }
+        } else {
+          setIsAutoCode(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching code generation:", err);
+        setIsAutoCode(false);
+      });
+  }, [mode]);
 
   useEffect(() => {
     if (mode === "update" && userCode) {
@@ -102,7 +139,7 @@ function UserInput({ }) {
         },
         body: JSON.stringify({
           user_code: userCode,
-          company_code
+          company_code,
         }),
       });
 
@@ -120,25 +157,23 @@ function UserInput({ }) {
         setLog_in_out(user.log_in_out || "");
         setUser_status(user.user_status || "");
         setGender(user.gender || "");
-        setSuperAdmin(
-          user.super_admin?.toLowerCase() === "yes"
-        );
+        setSuperAdmin(user.super_admin?.toLowerCase() === "yes");
         setSelectedStatus({
           label: user.user_status,
           value: user.user_status,
         });
         // Find the selected role from the dropdown list
-const selectedRoleOption = filteredOptionRole.find(
-  (role) => role.value === user.role_id
-);
+        const selectedRoleOption = filteredOptionRole.find(
+          (role) => role.value === user.role_id,
+        );
 
-setRole(user.role_id || "");
-setSelectedRole(
-  selectedRoleOption || {
-    value: user.role_id,
-    label: `${user.role_id} - ${user.role_name || ""}`,
-  }
-);
+        setRole(user.role_id || "");
+        setSelectedRole(
+          selectedRoleOption || {
+            value: user.role_id,
+            label: `${user.role_id} - ${user.role_name || ""}`,
+          },
+        );
         setSelectedLog({
           label: user.log_in_out,
           value: user.log_in_out,
@@ -150,9 +185,7 @@ setSelectedRole(
         setEmail_id(user.email_id || "");
 
         if (user.dob) {
-          const formattedDate = new Date(user.dob)
-            .toISOString()
-            .split("T")[0];
+          const formattedDate = new Date(user.dob).toISOString().split("T")[0];
           setDob(formattedDate);
         } else {
           setDob("");
@@ -265,7 +298,7 @@ setSelectedRole(
       throw new Error("Invalid base64 string");
     }
 
-    const parts = base64Data.split(',');
+    const parts = base64Data.split(",");
     if (parts.length !== 2) {
       throw new Error("Base64 string is not properly formatted");
     }
@@ -290,14 +323,12 @@ setSelectedRole(
     return new File([fileBlob], fileName, { type: mime[1] });
   };
 
-
   const handleFileSelect = (event) => {
     const file = event.target.files[0];
     if (file) {
       const maxSize = 1 * 1024 * 1024;
       if (file.size > maxSize) {
-
-        toast.error('File size exceeds 1MB. Please upload a smaller file.')
+        toast.error("File size exceeds 1MB. Please upload a smaller file.");
         event.target.value = null;
         return;
       }
@@ -308,66 +339,64 @@ setSelectedRole(
     }
   };
 
-
   useEffect(() => {
-    const company_code = sessionStorage.getItem('selectedCompanyCode');
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
 
     fetch(`${config.apiBaseUrl}/status`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ company_code })
+      body: JSON.stringify({ company_code }),
     })
       .then((data) => data.json())
       .then((val) => setStatusdrop(val))
-      .catch((error) => console.error('Error fetching data:', error));
+      .catch((error) => console.error("Error fetching data:", error));
   }, []);
 
   useEffect(() => {
-    const company_code = sessionStorage.getItem('selectedCompanyCode');
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
 
     fetch(`${config.apiBaseUrl}/Loginorout`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ company_code })
+      body: JSON.stringify({ company_code }),
     })
       .then((data) => data.json())
       .then((val) => setLoginoroutdrop(val))
-      .catch((error) => console.error('Error fetching data:', error));
+      .catch((error) => console.error("Error fetching data:", error));
   }, []);
 
   useEffect(() => {
-    const company_code = sessionStorage.getItem('selectedCompanyCode');
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
 
     fetch(`${config.apiBaseUrl}/gender`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ company_code })
+      body: JSON.stringify({ company_code }),
     })
       .then((data) => data.json())
       .then((val) => setGenderdrop(val))
-      .catch((error) => console.error('Error fetching data:', error));
+      .catch((error) => console.error("Error fetching data:", error));
   }, []);
 
-
   useEffect(() => {
-    const company_code = sessionStorage.getItem('selectedCompanyCode');
+    const company_code = sessionStorage.getItem("selectedCompanyCode");
 
     fetch(`${config.apiBaseUrl}/UserRole`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ company_code })
+      body: JSON.stringify({ company_code }),
     })
       .then((data) => data.json())
       .then((val) => setRoleDrop(val))
-      .catch((error) => console.error('Error fetching data:', error));
+      .catch((error) => console.error("Error fetching data:", error));
   }, []);
 
   const filteredOptionStatus = Array.isArray(statusdrop)
@@ -376,8 +405,6 @@ setSelectedRole(
       label: option.attributedetails_name,
     }))
     : [];
-
-
 
   const filteredOptionUserCode = Array.isArray(UserCodeNameDrop)
     ? UserCodeNameDrop.map((option) => ({
@@ -400,10 +427,9 @@ setSelectedRole(
     }))
     : [];
 
-
   const handleChangeStatus = (selectedStatus) => {
     setSelectedStatus(selectedStatus);
-    setUser_status(selectedStatus ? selectedStatus.value : '');
+    setUser_status(selectedStatus ? selectedStatus.value : "");
   };
 
   const handleChangeRole = (selectedRole) => {
@@ -419,17 +445,17 @@ setSelectedRole(
 
   const handleChangeLog = (selectedLog) => {
     setSelectedLog(selectedLog);
-    setLog_in_out(selectedLog ? selectedLog.value : '');
+    setLog_in_out(selectedLog ? selectedLog.value : "");
   };
 
   const handleChangeGender = (selectedGender) => {
     setSelectedGender(selectedGender);
-    setGender(selectedGender ? selectedGender.value : '');
+    setGender(selectedGender ? selectedGender.value : "");
   };
 
   const handleInsert = async () => {
     if (
-      !user_code ||
+      (!isAutoCode && !user_code) ||
       !user_name ||
       !first_name ||
       !last_name ||
@@ -452,7 +478,10 @@ setSelectedRole(
 
     try {
       const formData = new FormData();
-      formData.append("company_code", sessionStorage.getItem("selectedCompanyCode"));
+      formData.append(
+        "company_code",
+        sessionStorage.getItem("selectedCompanyCode"),
+      );
       formData.append("user_code", user_code);
       formData.append("user_name", user_name);
       formData.append("first_name", first_name);
@@ -478,7 +507,7 @@ setSelectedRole(
 
       if (response.ok) {
         toast.success("Data inserted Successfully", {
-          onClose: () => clearInputFields()
+          onClose: () => clearInputFields(),
         });
       } else if (response.status === 400) {
         const errorResponse = await response.json();
@@ -486,16 +515,15 @@ setSelectedRole(
         toast.warning(errorResponse.message);
       } else {
         console.error("Failed to insert data");
-        toast.error('Failed to insert data');
+        toast.error("Failed to insert data");
       }
     } catch (error) {
       console.error("Error inserting data:", error);
-      toast.error('Error inserting data: ' + error.message);
+      toast.error("Error inserting data: " + error.message);
     } finally {
       setLoading(false);
     }
   };
-
 
   function validateEmail(email) {
     const emailRegex = /^[A-Za-z\._\-0-9]*[@][A-Za-z]*[\.][a-z]{2,4}$/;
@@ -513,11 +541,11 @@ setSelectedRole(
   };
 
   const handleKeyDown = (e, nextRef, currentRef) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       e.preventDefault();
 
       // For update mode, skip to Email from Log In/Out
-      if (mode === 'update' && currentRef === loginlogout) {
+      if (mode === "update" && currentRef === loginlogout) {
         email.current?.focus();
       } else {
         nextRef?.current?.focus();
@@ -526,12 +554,12 @@ setSelectedRole(
   };
 
   const handleKeyDownStatus = async (e) => {
-    if (e.key === 'Enter' && hasValueChanged) { // Only trigger search if the value has changed
+    if (e.key === "Enter" && hasValueChanged) {
+      // Only trigger search if the value has changed
       // Trigger the search function
       setHasValueChanged(false); // Reset the flag after search
     }
   };
-
 
   const handleUpdate = async () => {
     if (
@@ -558,7 +586,10 @@ setSelectedRole(
 
     try {
       const formData = new FormData();
-      formData.append("company_code", sessionStorage.getItem("selectedCompanyCode"));
+      formData.append(
+        "company_code",
+        sessionStorage.getItem("selectedCompanyCode"),
+      );
       formData.append("user_code", user_code);
       formData.append("user_name", user_name);
       formData.append("first_name", first_name);
@@ -596,17 +627,17 @@ setSelectedRole(
       }
     } catch (error) {
       console.error("Error Update data:", error);
-      toast.error('Error inserting data: ' + error.message);
+      toast.error("Error inserting data: " + error.message);
     } finally {
       setLoading(false);
     }
   };
 
-    const today = new Date();
+  const today = new Date();
   const maxDob = new Date(
     today.getFullYear() - 18,
     today.getMonth(),
-    today.getDate()
+    today.getDate(),
   )
     .toISOString()
     .split("T")[0];
@@ -614,20 +645,32 @@ setSelectedRole(
   return (
     <div class="container-fluid Topnav-screen ">
       <div className="">
-        <div class=""  >
+        <div class="">
           {loading && <LoadingScreen />}
-          <ToastContainer position="top-right" className="toast-design" theme="colored" />
+          <ToastContainer
+            position="top-right"
+            className="toast-design"
+            theme="colored"
+          />
           <div class="row ">
-            <div class="col-md-12 text-center" >
-              <div >
-              </div>
+            <div class="col-md-12 text-center">
+              <div></div>
               <div>
                 <div>
                   <div className="shadow-lg p-0 bg-body-tertiary rounded  ">
-                    <div className=" mb-0 d-flex justify-content-between" >
-                      <h1 align="left" class="purbut">{mode === "update" ? 'Update User' : 'Add User'}</h1>
-                      <h1 align="left" class="mobileview fs-4">{mode === "update" ? 'Update User' : 'Add User'}</h1>
-                      <button onClick={handleNavigate} className=" btn btn-danger shadow-none rounded-0 h-70 fs-5" required title="Close">
+                    <div className=" mb-0 d-flex justify-content-between">
+                      <h1 align="left" class="purbut">
+                        {mode === "update" ? "Update User" : "Add User"}
+                      </h1>
+                      <h1 align="left" class="mobileview fs-4">
+                        {mode === "update" ? "Update User" : "Add User"}
+                      </h1>
+                      <button
+                        onClick={handleNavigate}
+                        className=" btn btn-danger shadow-none rounded-0 h-70 fs-5"
+                        required
+                        title="Close"
+                      >
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
@@ -642,8 +685,19 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !user_code ? 'text-danger' : ''}`}>
-                            User Code<span className="text-danger">*</span>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${
+                              error && !(mode !== "update" && isAutoCode) && !user_code
+                                ? "text-danger"
+                                : ""
+                            }`}
+                          >
+                            User Code
+                            {!(mode !== "update" && isAutoCode) && (
+                              <span className="text-danger">*</span>
+                            )}
                           </label>
                         </div>
                       </div>
@@ -651,23 +705,55 @@ setSelectedRole(
                         id="ucode"
                         class="exp-input-field form-control"
                         type="text"
-                        placeholder=""
-                        required title="Please enter the user code"
+                        placeholder={
+                          mode !== "update" && isAutoCode ? "Auto Generated" : ""
+                        }
+                        required={!(mode !== "update" && isAutoCode)}
+                        title={
+                          mode !== "update" && isAutoCode
+                            ? "User code will be auto generated"
+                            : "Please enter the user code"
+                        }
                         value={user_code}
                         onChange={(e) => setUser_code(e.target.value)}
                         maxLength={18}
                         ref={usercode}
-                        onKeyDown={(e) => handleKeyDown(e, username, usercode)}
+                        disabled={mode !== "update" && isAutoCode}
+                        onKeyDown={(e) => {
+                          if (e.ctrlKey || e.metaKey) {
+                            return;
+                          }
+                          if (!/[a-zA-Z0-9 ]/.test(e.key)) {
+                            const allowedKeys = [
+                              "Backspace",
+                              "Delete",
+                              "ArrowLeft",
+                              "ArrowRight",
+                              "ArrowUp",
+                              "ArrowDown",
+                              "Tab",
+                              "Home",
+                              "End",
+                            ];
+                            if (!allowedKeys.includes(e.key)) {
+                              e.preventDefault();
+                            }
+                          }
+                          handleKeyDown(e, username, usercode);
+                        }}
                         readOnly={mode === "update"}
                       />
-                      {/* {error && !user_code && <div className="text-danger">User Code should not be blank</div>} */}
                     </div>
                   </div>
                   <div className="col-md-3 form-group  mb-2">
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !user_name ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !user_name ? "text-danger" : ""}`}
+                          >
                             User Name<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -677,12 +763,37 @@ setSelectedRole(
                         class="exp-input-field form-control"
                         type="text"
                         placeholder=""
-                        required title="Please enter the user name"
+                        required
+                        title="Please enter the user name"
                         value={user_name}
                         onChange={(e) => setUser_name(e.target.value)}
                         maxLength={250}
                         ref={username}
-                        onKeyDown={(e) => handleKeyDown(e, firstname, username)}
+                        onKeyDown={(e) => {
+                          // Allow Ctrl/Cmd shortcuts
+                          if (e.ctrlKey || e.metaKey) {
+                            return;
+                          }
+                          // Allow letters, numbers, and space
+                          if (!/[a-zA-Z0-9 ]/.test(e.key)) {
+                            // Allow control/navigation keys
+                            const allowedKeys = [
+                              "Backspace",
+                              "Delete",
+                              "ArrowLeft",
+                              "ArrowRight",
+                              "ArrowUp",
+                              "ArrowDown",
+                              "Tab",
+                              "Home",
+                              "End",
+                            ];
+                            if (!allowedKeys.includes(e.key)) {
+                              e.preventDefault();
+                            }
+                          }
+                          handleKeyDown(e, firstname, username);
+                        }}
                       />
                       {/* {error && !user_name && <div className="text-danger">User Name should not be blank</div>} */}
                     </div>
@@ -691,7 +802,11 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !first_name ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !first_name ? "text-danger" : ""}`}
+                          >
                             First Name<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -701,12 +816,37 @@ setSelectedRole(
                         class="exp-input-field form-control"
                         type="text"
                         placeholder=""
-                        required title="Please enter the first name"
+                        required
+                        title="Please enter the first name"
                         value={first_name}
                         onChange={(e) => setFirst_name(e.target.value)}
                         maxLength={250}
                         ref={firstname}
-                        onKeyDown={(e) => handleKeyDown(e, lastname, firstname)}
+                        onKeyDown={(e) => {
+                          // Allow Ctrl/Cmd shortcuts
+                          if (e.ctrlKey || e.metaKey) {
+                            return;
+                          }
+                          // Allow letters, numbers, and space
+                          if (!/[a-zA-Z0-9 ]/.test(e.key)) {
+                            // Allow control/navigation keys
+                            const allowedKeys = [
+                              "Backspace",
+                              "Delete",
+                              "ArrowLeft",
+                              "ArrowRight",
+                              "ArrowUp",
+                              "ArrowDown",
+                              "Tab",
+                              "Home",
+                              "End",
+                            ];
+                            if (!allowedKeys.includes(e.key)) {
+                              e.preventDefault();
+                            }
+                          }
+                          handleKeyDown(e, lastname, lastname);
+                        }}
                       />
                       {/* {error && !first_name && <div className="text-danger">First Name should not be blank</div>} */}
                     </div>
@@ -715,7 +855,11 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !last_name ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !last_name ? "text-danger" : ""}`}
+                          >
                             Last Name<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -725,12 +869,37 @@ setSelectedRole(
                         class="exp-input-field form-control"
                         type="text"
                         placeholder=""
-                        required title="Please enter the last name"
+                        required
+                        title="Please enter the last name"
                         value={last_name}
                         onChange={(e) => setLast_name(e.target.value)}
                         maxLength={250}
                         ref={lastname}
-                        onKeyDown={(e) => handleKeyDown(e, password, lastname)}
+                        onKeyDown={(e) => {
+                          // Allow Ctrl/Cmd shortcuts
+                          if (e.ctrlKey || e.metaKey) {
+                            return;
+                          }
+                          // Allow letters, numbers, and space
+                          if (!/[a-zA-Z0-9 ]/.test(e.key)) {
+                            // Allow control/navigation keys
+                            const allowedKeys = [
+                              "Backspace",
+                              "Delete",
+                              "ArrowLeft",
+                              "ArrowRight",
+                              "ArrowUp",
+                              "ArrowDown",
+                              "Tab",
+                              "Home",
+                              "End",
+                            ];
+                            if (!allowedKeys.includes(e.key)) {
+                              e.preventDefault();
+                            }
+                          }
+                          handleKeyDown(e, password, lastname);
+                        }}
                       />
                       {/* {error && !last_name && <div className="text-danger">Last Name should not be blank</div>} */}
                     </div>
@@ -777,7 +946,11 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !user_status ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !user_status ? "text-danger" : ""}`}
+                          >
                             Status<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -792,7 +965,13 @@ setSelectedRole(
                           placeholder=""
                           maxLength={50}
                           ref={Status}
-                          onKeyDown={(e) => handleKeyDown(e, loginlogout, Status)}
+                          onKeyDown={(e) =>
+                            handleKeyDown(e, loginlogout, Status)
+                          }
+                          classNamePrefix="react-select"
+                          styles={{
+                            menu: (provided) => ({ ...provided, zIndex: 9999 }),
+                          }}
                         />
                         {/* {error && !user_status && <div className="text-danger">Status should not be blank</div>} */}
                       </div>
@@ -800,7 +979,9 @@ setSelectedRole(
                   </div>
                   <div className="col-md-3 form-group  mb-2">
                     <div class="exp-form-floating">
-                      <label for="loginout" class="exp-form-labels">Log In/Out</label>
+                      <label for="loginout" class="exp-form-labels">
+                        Log In/Out
+                      </label>
                       <div title="Select the Log In/Out">
                         <Select
                           id="loginout"
@@ -811,7 +992,13 @@ setSelectedRole(
                           placeholder=""
                           maxLength={3}
                           ref={loginlogout}
-                          onKeyDown={(e) => handleKeyDown(e, usertype, loginlogout)}
+                          onKeyDown={(e) =>
+                            handleKeyDown(e, usertype, loginlogout)
+                          }
+                          classNamePrefix="react-select"
+                          styles={{
+                            menu: (provided) => ({ ...provided, zIndex: 9999 }),
+                          }}
                         />
                       </div>
                     </div>
@@ -821,7 +1008,11 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !user_status ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !user_status ? "text-danger" : ""}`}
+                          >
                             Role ID<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -837,6 +1028,10 @@ setSelectedRole(
                           maxLength={50}
                           ref={usertype}
                           onKeyDown={(e) => handleKeyDown(e, email, usertype)}
+                          classNamePrefix="react-select"
+                          styles={{
+                            menu: (provided) => ({ ...provided, zIndex: 9999 }),
+                          }}
                         />
                         {/* {error && !user_status && <div className="text-danger">User Type should not be blank</div>} */}
                       </div>
@@ -847,7 +1042,11 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !email_id ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !email_id ? "text-danger" : ""}`}
+                          >
                             Email<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -857,7 +1056,8 @@ setSelectedRole(
                         class="exp-input-field form-control"
                         type="email"
                         placeholder=""
-                        required title="Please enter the email ID"
+                        required
+                        title="Please enter the email ID"
                         value={email_id}
                         onChange={(e) => setEmail_id(e.target.value)}
                         maxLength={150}
@@ -871,7 +1071,11 @@ setSelectedRole(
                     <div class="exp-form-floating">
                       <div class="d-flex justify-content-start">
                         <div>
-                          <label for="state" class="exp-form-labels" className={`${error && !dob ? 'text-danger' : ''}`}>
+                          <label
+                            for="state"
+                            class="exp-form-labels"
+                            className={`${error && !dob ? "text-danger" : ""}`}
+                          >
                             DOB<span className="text-danger">*</span>
                           </label>
                         </div>
@@ -882,7 +1086,8 @@ setSelectedRole(
                         type="date"
                         placeholder=""
                         max={maxDob}
-                        required title="Please enter the DOB"
+                        required
+                        title="Please enter the DOB"
                         value={dob}
                         onChange={(e) => setDob(e.target.value)}
                         ref={Dob}
@@ -907,21 +1112,28 @@ setSelectedRole(
                           maxLength={50}
                           ref={Gender}
                           onKeyDown={(e) => handleKeyDown(e, ImagE, Gender)}
+                          classNamePrefix="react-select"
+                          styles={{
+                            menu: (provided) => ({ ...provided, zIndex: 9999 }),
+                          }}
                         />
                       </div>
                     </div>
                   </div>
                   <div className="col-md-3 form-group mb-2 ">
                     <div class="exp-form-floating">
-                      <label for="locno" class="exp-form-labels">Image</label>
-                      <input type="file"
+                      <label for="locno" class="exp-form-labels">
+                        Image
+                      </label>
+                      <input
+                        type="file"
                         class="exp-input-field form-control"
                         accept="image/*"
                         onChange={handleFileSelect}
                         ref={ImagE}
                         // onKeyDown={(e) => handleKeyDown(e, ImagE)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
+                          if (e.key === "Enter") {
                             e.preventDefault();
                             const fileInput = ImagE.current;
                             if (fileInput && fileInput.files.length > 0) {
@@ -950,28 +1162,45 @@ setSelectedRole(
                       </div>
                     </div>
                   )} */}
-                <div className="col-md-3 form-group mb-2">
-
-                  <div className="image-preview-frame">
-                    <img
-                      src={selectedImage || DefaultProductImage}
-                      alt="Selected Preview"
-                      className="preview-image"
-                    />
+                  <div className="col-md-3 form-group mb-2">
+                    <div className="image-preview-frame">
+                      <img
+                        src={selectedImage || DefaultProductImage}
+                        alt="Selected Preview"
+                        className="avatar rounded sm mt-4"
+                        style={{ height: "150px", width: "150px" }}
+                      />
+                    </div>
                   </div>
-                </div>                  
-                <div className="col-md-3 form-group mt-3">
-                    <div className="exp-form-floating d-flex align-items-center gap-2" style={{ minHeight: "58px" }} >
+                  <div className="col-md-3 form-group mt-3">
+                    <div
+                      className="exp-form-floating d-flex align-items-center gap-2"
+                      style={{ minHeight: "58px" }}
+                    >
                       <input
                         className="form-check-input m-2"
                         type="checkbox"
                         id="superAdmin"
                         checked={superAdmin}
-                        disabled={!["sa", "super admin"].includes(role_id?.toLowerCase())}
+                        disabled={
+                          !["sa", "super admin"].includes(
+                            role_id?.toLowerCase(),
+                          )
+                        }
                         onChange={(e) => setSuperAdmin(e.target.checked)}
-                        style={{ width: "1.5em", height: "1.5em", cursor: "pointer", }}
+                        style={{
+                          width: "1.5em",
+                          height: "1.5em",
+                          cursor: "pointer",
+                        }}
                       />
-                      <label htmlFor="superAdmin" className="exp-form-labels m-0" style={{ cursor: "pointer" }} >Super Admin</label>
+                      <label
+                        htmlFor="superAdmin"
+                        className="exp-form-labels m-0"
+                        style={{ cursor: "pointer" }}
+                      >
+                        Super Admin
+                      </label>
                     </div>
                   </div>
                   {/* <div className="col-md-3 form-group  mb-2">
@@ -1017,11 +1246,19 @@ setSelectedRole(
                   </div> */}
                   <div class="col-md-3 form-group ">
                     {mode === "create" ? (
-                      <button onClick={handleInsert} className="mt-4" title="Save">
+                      <button
+                        onClick={handleInsert}
+                        className="mt-4"
+                        title="Save"
+                      >
                         <i class="fa-solid fa-floppy-disk"></i>
                       </button>
                     ) : (
-                      <button onClick={handleUpdate} className="mt-4" title="Update">
+                      <button
+                        onClick={handleUpdate}
+                        className="mt-4"
+                        title="Update"
+                      >
                         <i class="fa-solid fa-pen-to-square"></i>
                       </button>
                     )}
