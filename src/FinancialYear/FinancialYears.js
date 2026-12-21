@@ -55,7 +55,7 @@ function Financial_YearScreen() {
     ? permissions
         .filter(
           (p) =>
-            p.screen_type === "Financial_Year" || p.screen_type === "Company"
+            p.screen_type === "FinancialYears"
         )
         .map((p) => p.permission_type?.toLowerCase())
     : ["add", "delete", "update", "view", "all permission"];
