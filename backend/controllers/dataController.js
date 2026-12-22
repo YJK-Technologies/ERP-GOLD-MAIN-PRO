@@ -13736,7 +13736,7 @@ const getInventoryReturn = async (req, res) => {
 };
 
 const getInventoryReturnDetails = async (req, res) => {
-  const { transaction_no } = req.body;
+  const { transaction_no, company_code } = req.body;
 
   try {
     // Connect to the database
@@ -13747,7 +13747,8 @@ const getInventoryReturnDetails = async (req, res) => {
       .request()
       .input("mode", sql.NVarChar, "IRD")
       .input("transaction_no", sql.NVarChar, transaction_no)
-      .query(`EXEC sp_getdata @mode,@transaction_no,'',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
+      .input("company_code", sql.NVarChar, company_code)
+      .query(`EXEC sp_getdata @mode,@transaction_no,@company_code,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL `);
 
     // Send response
     if (result.recordset.length > 0) {
@@ -28902,7 +28903,7 @@ const getDiscountType = async (req, res) => {
 
 //Code added by pavun on 22-10-2026
 const invoiceHsnTax = async (req, res) => {
-  const { transaction_no, company_code } = req.body;
+  const { transaction_no, company_code, invoice_type } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
@@ -28912,7 +28913,8 @@ const invoiceHsnTax = async (req, res) => {
       .input("mode", sql.NVarChar, "THSN")
       .input("transaction_no", sql.NVarChar, transaction_no)
       .input("company_code", sql.NVarChar, company_code)
-      .query(`EXEC sp_tax_Print @mode,@transaction_no,@company_code,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+      .input("tempstr1", sql.NVarChar, invoice_type)
+      .query(`EXEC sp_tax_Print @mode,@transaction_no,@company_code,@tempstr1,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
 
     // Send response
     if (result.recordset.length > 0) {

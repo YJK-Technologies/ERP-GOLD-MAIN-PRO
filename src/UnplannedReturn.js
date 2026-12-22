@@ -1370,23 +1370,25 @@ const UnplannedReturn = () => {
   //   }
   // };
 
-  const transformRowData = (data) => {
-    return data.map(row => ({
-      "S.No": row.serialNumber,
-      "Item Code": row.itemCode.toString(),
-      "Item Name": row.itemName.toString(),
-      "Warehouse": row.warehouse.toString(),
-      "Supplier": row.supplier.toString(),
-      "Serial No": row.SerialNo.toString(),
-      "Quantity Returned": row.quantityReturned.toString(),
-      "Reason For Return": row.reasonForReturn.toString(),
-      "Condition": row.condition.toString(),
-      "Processed By": row.processedBy.toString(),
-      "Approval Status": row.approvalStatus.toString(),
-      "Action Taken": row.actionTaken.toString(),
-      "Notes": row.notes.toString(),
-    }));
-  };
+  
+const transformRowData = (data) => {
+  return data.map(row => ({
+    "S.No": row.serialNumber ?? "",
+    "Item Code": String(row.itemCode ?? ""),
+    "Item Name": String(row.itemName ?? ""),
+    "Warehouse": String(row.warehouse ?? ""),
+    "Supplier": String(row.supplier ?? ""),
+    "Serial No": String(row.SerialNo ?? ""),
+    "Quantity Returned": String(row.quantityReturned ?? ""),
+    "Reason For Return": String(row.reasonForReturn ?? ""),
+    "Condition": String(row.condition ?? ""),
+    "Processed By": String(row.processedBy ?? ""),
+    "Approval Status": String(row.approvalStatus ?? ""),
+    "Action Taken": String(row.actionTaken ?? ""),
+    "Notes": String(row.notes ?? ""),
+  }));
+};
+
 
 
   // const handleExcelDownload = () => {

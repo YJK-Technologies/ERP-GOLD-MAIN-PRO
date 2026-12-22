@@ -1267,19 +1267,21 @@ const UnplannedIssued = () => {
     }
   };
 
-  const transformRowData = (data) => {
-    return data.map(row => ({
-      "S.No": row.serialNumber,
-      "Item Code": row.itemCode.toString(),
-      "Item Name": row.itemName.toString(),
-      "Warehouse": row.warehouse.toString(),
-      "Department": row.department.toString(),
-      "Serial No": row.serialno.toString(),
-      "Quantity Issued": row.quantityIssued.toString(),
-      "Reason For Issuance": row.reasonForIssuance.toString(),
-      "Issued By": row.issuedBy.toString(),
-    }));
-  };
+  
+const transformRowData = (data) => {
+  return data.map(row => ({
+    "S.No": row.serialNumber ?? "",
+    "Item Code": String(row.itemCode ?? ""),
+    "Item Name": String(row.itemName ?? ""),
+    "Warehouse": String(row.warehouse ?? ""),
+    "Department": String(row.department ?? ""),
+    "Serial No": String(row.serialno ?? ""),
+    "Quantity Issued": String(row.quantityIssued ?? ""),
+    "Reason For Issuance": String(row.reasonForIssuance ?? ""),
+    "Issued By": String(row.issuedBy ?? ""),
+  }));
+};
+
 
   const handleExcelDownload = () => {
     const filteredRowData = rowData.filter(row => row.quantityIssued > 0);
