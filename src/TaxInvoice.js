@@ -1856,7 +1856,8 @@ function TaxInvoice() {
                 },
                 body: JSON.stringify({
                     company_code: sessionStorage.getItem('selectedCompanyCode'),
-                    transaction_no: new_running_no
+                    transaction_no: new_running_no,
+                    invoice_type: invoicetype
                 })
             });
 
