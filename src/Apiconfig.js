@@ -4,6 +4,6 @@
 // };
    const config = {
   apiBaseUrl: 'https://erpdev.yjktechnologies.com:5504'
-  // apiBaseUrl: 'http://localhost:5504'
+//   apiBaseUrl: 'http://localhost:5504'
  };
   module.exports = config;
